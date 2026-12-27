@@ -53,6 +53,13 @@ import { RunEvents } from '../systems/RunEvents';
 import { SpatialGrid } from '../systems/SpatialGrid';
 
 /**
+ * World px the floor extends past the view on every side. The camera follow is
+ * applied at render time, after update() anchors the floor to last frame's
+ * view, and shakes push past the view too; the margin hides both.
+ */
+const BG_OVERSCAN = 64;
+
+/**
  * GameScene — the heart of the run. It builds the world (scrolling background,
  * vignette, ambient dust), creates the player + entity pools, assembles the
  * shared {@link GameContext} that every other module talks through, wires up
@@ -151,7 +158,7 @@ export class GameScene extends Phaser.Scene {
     //    (zoom-aware) worldView and re-anchored each frame so it reads as an
     //    endless floor and renders correctly under the camera zoom.
     this.bg = this.add
-      .tileSprite(0, 0, cam.worldView.width || GAME.WIDTH, cam.worldView.height || GAME.HEIGHT, TEXTURES.BG_TILE)
+      .tileSprite(0, 0, GAME.WIDTH, GAME.HEIGHT, TEXTURES.BG_TILE) // resized in update()
       .setOrigin(0, 0)
       .setDepth(DEPTH.BG);
 
@@ -392,10 +399,12 @@ export class GameScene extends Phaser.Scene {
     // view and anchor its texture to world coords so it reads as an endless floor.
     const cam = this.cameras.main;
     const view = cam.worldView;
-    this.bg.setPosition(view.x, view.y);
-    this.bg.setSize(view.width, view.height);
-    this.bg.tilePositionX = view.x;
-    this.bg.tilePositionY = view.y;
+    const left = view.x - BG_OVERSCAN;
+    const top = view.y - BG_OVERSCAN;
+    this.bg.setPosition(left, top);
+    this.bg.setSize(view.width + BG_OVERSCAN * 2, view.height + BG_OVERSCAN * 2);
+    this.bg.tilePositionX = left;
+    this.bg.tilePositionY = top;
 
     // Emit the run timer ~4x/sec (HUD mm:ss only needs this granularity); the
     // chest compass shares the same cadence.

@@ -6,7 +6,7 @@ textures. This document is the authoritative contract: implement to these exact
 signatures so the parts integrate.
 
 > **Status note:** the implementation has since grown past this original build
-> spec — 5 characters, 10 weapons, 18 passive items, a persistent meta shop
+> spec — 5 characters, 14 weapons, 17 passive items, a persistent meta shop
 > (`state/MetaState.ts`, `scenes/ShopScene.ts`), landscape-responsive scaling
 > and touch controls (`input/`, `ui/VirtualJoystick.ts`), and procedural audio
 > (`audio/Sound.ts` synthesized SFX + `audio/Music.ts` sequenced BGM — no audio
