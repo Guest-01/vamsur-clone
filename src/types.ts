@@ -472,6 +472,8 @@ export interface IWeaponSystem {
   /** add a brand new weapon at level 1; returns false if already owned. */
   addWeapon(id: WeaponId): boolean;
   levelUpWeapon(id: WeaponId): void;
+  /** re-sync persistent visuals (orb count, aura size) after stats change */
+  refreshPersistent(): void;
   hasWeapon(id: WeaponId): boolean;
   getLevel(id: WeaponId): number; // 0 if not owned
   ownedCount(): number;
@@ -554,6 +556,8 @@ export interface GameContext {
   hitSparkAt(x: number, y: number): void;
   /** dust/blood poof where a regular enemy died (bosses add their own beat) */
   deathPoofAt(x: number, y: number): void;
+  /** single idle twinkle on a gem (no-op off screen) */
+  sparkleAt(x: number, y: number): void;
   /** tinted collect pop where a pickup was grabbed */
   collectBurstAt(x: number, y: number, tint: number, quantity?: number): void;
 }

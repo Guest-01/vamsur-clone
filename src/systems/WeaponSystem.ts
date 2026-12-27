@@ -201,11 +201,22 @@ export class WeaponSystem implements IWeaponSystem {
     if (!state) return;
     if (state.level < state.def.maxLevel) state.level++;
 
-    // Keep persistent visuals in sync with the new level (radius, orb count).
+    this.syncPersistent(state);
+    this.emitChanged();
+  }
+
+  /**
+   * Orb count and aura/orb size are baked into sprites but derive from
+   * stats.amount / stats.area, so every stat recompute has to re-sync them.
+   */
+  refreshPersistent(): void {
+    this.owned.forEach((w) => this.syncPersistent(w));
+  }
+
+  /** Match persistent visuals to the current level + stats (radius, orb count). */
+  private syncPersistent(state: WeaponState): void {
     if (state.def.behavior === 'aura') this.updateAuraVisual(state);
     else if (state.def.behavior === 'orbit') this.rebuildOrbs(state);
-
-    this.emitChanged();
   }
 
   /* -------------------------------------------------------------- */

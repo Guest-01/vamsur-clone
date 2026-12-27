@@ -211,7 +211,8 @@ Effective values: `damage = def.damage[lvl] * stats.might` (roll crit per hit us
   `TEXTURES.ICON_MAGNET` — the same horseshoe as the passive item, sparkled),
   `chest` (`FRAMES.CHEST`).
 - `spawn(ctx, type, x, y, value)`: activate, choose texture/frame, depth
-  `DEPTH.PICKUP`, small spawn pop tween + gentle idle bob. Gems sparkle.
+  `DEPTH.PICKUP`, small spawn pop tween + gentle idle bob. Gems sparkle through
+  the shared `ctx.sparkleAt` emitter (never one emitter per gem — it breaks batching).
 - `preUpdate`: distance to player. If within `max(stats.magnet, ...)` accelerate
   toward the player (`PICKUP.MAGNET_SPEED/ACCEL`). If within `PICKUP.GRAB_RADIUS`
   (or overlapping) `collect()`.
@@ -261,10 +262,10 @@ implements all `GameContext` helpers.
 - `getNearestEnemy(x,y,maxDist?)`: scan `enemies.getChildren()` active, min distance.
 - `getEnemiesInRadius(x,y,r)`: filter active enemies by distance ≤ r.
 - `damageEnemy(enemy, amount, opts)`: roll crit if `opts.crit` undefined (`rng < critChance`), `final = amount * (crit?critMult:1)`; `enemy.takeDamage(final, {x:player.x,y:player.y} or projectile pos, opts.knockback)`; `popText` the number (crit = bigger/gold). Keep refs sane (`enemy` may already be dead — guard).
-- `spawnXpGem(x,y,value)`: pool a `Pickup` as `xp`.
-- `spawnPickup(x,y,type,value?)`: pool a `Pickup`.
+- `spawnXpGem(x,y,value)`: pool a `Pickup` as `xp`; when the pool is full the xp merges into the nearest gem.
+- `spawnPickup(x,y,type,value?)`: pool a `Pickup`; when the pool is full the farthest gem is merged away to make room.
 - `addXp` → `experienceSystem.addXp`. `addGold(n)` → `run.gold += round(n*stats.greed)`; emit `GOLD_CHANGED`. `addKill` → `run.kills++`; emit `KILLS_CHANGED`.
-- `recomputeStats()` → `recomputeStats(stats, character, run.ownedItems)` (from `systems/stats.ts`); then clamp `player.hp <= maxHp`; emit nothing (callers emit as needed).
+- `recomputeStats()` → `recomputeStats(stats, character, run.ownedItems)` (from `systems/stats.ts`); then clamp `player.hp <= maxHp`; call `weaponSystem.refreshPersistent()` so orb count / aura size follow the new stats; emit nothing (callers emit as needed).
 - `queueLevelUp()` as above. `shakeCamera(i,d)` → `cameras.main.shake(d ?? 150, i ?? 0.005)`.
 - `popText(x,y,text,color?)`: floating `Text` (font Press Start 2P ~10px), depth `DEPTH.POPTEXT`, tween up + fade then destroy (pool if easy). Keep them cheap.
 - `hitSparkAt(x,y)` / `deathPoofAt(x,y)` / `collectBurstAt(x,y,tint,quantity?)`:

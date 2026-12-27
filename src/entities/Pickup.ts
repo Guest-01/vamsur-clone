@@ -11,6 +11,9 @@ import { TEXTURES, FRAMES } from '../config/assets';
 import { DEPTH, COLORS, GEM_TIERS, PICKUP, ENTITY_SCALE } from '../config/balance';
 import { Sound } from '../audio/Sound';
 
+/** ms between idle sparkles on one gem */
+const SPARKLE_INTERVAL_MS = 350;
+
 export class Pickup extends Phaser.Physics.Arcade.Sprite implements PickupLike {
   /** the kind of pickup this currently is (set each spawn) */
   pickupType: PickupType = 'xp';
@@ -24,8 +27,8 @@ export class Pickup extends Phaser.Physics.Arcade.Sprite implements PickupLike {
   private homing = false;
   /** scalar homing speed (ramps up); velocity is aimed straight at the player */
   private homeSpeed = 0;
-  /** small sparkle emitter for gems (created lazily, reused) */
-  private sparkle?: Phaser.GameObjects.Particles.ParticleEmitter;
+  /** ms until the next idle sparkle (gems + magnet only) */
+  private sparkleLeft = 0;
   /** idle bob tween handle so we can stop it on deactivate */
   private bobTween?: Phaser.Tweens.Tween;
   /** phase offset so a field of gems doesn't bob in lockstep */
@@ -91,9 +94,17 @@ export class Pickup extends Phaser.Physics.Arcade.Sprite implements PickupLike {
 
     this.startBob(targetScale);
 
-    // Gems and the rare vacuum magnet both get the sparkle shimmer.
-    if (type === 'xp' || type === 'magnet') this.startSparkle();
-    else this.stopSparkle();
+    // random phase so a field of gems doesn't twinkle in lockstep
+    this.sparkleLeft = ctx.rng.frac() * SPARKLE_INTERVAL_MS;
+  }
+
+  /**
+   * Fold another gem's xp into this one (the pool is full — see
+   * GameScene.spawnXpGem). The gem re-tiers to match its new value.
+   */
+  absorbXp(value: number): void {
+    this.value += value;
+    this.configureForType('xp', this.value);
   }
 
   /** Set texture/frame/scale/tint for a given pickup type. */
@@ -168,33 +179,6 @@ export class Pickup extends Phaser.Physics.Arcade.Sprite implements PickupLike {
     });
   }
 
-  private startSparkle(): void {
-    if (this.sparkle) {
-      this.sparkle.startFollow(this);
-      this.sparkle.start();
-      return;
-    }
-    this.sparkle = this.scene.add.particles(0, 0, TEXTURES.SPARK, {
-      lifespan: 600,
-      speed: { min: 2, max: 10 },
-      scale: { start: 0.5, end: 0 },
-      alpha: { start: 0.9, end: 0 },
-      frequency: 350,
-      quantity: 1,
-      blendMode: Phaser.BlendModes.ADD,
-      emitting: true,
-    });
-    this.sparkle.setDepth(DEPTH.PICKUP);
-    this.sparkle.startFollow(this);
-  }
-
-  private stopSparkle(): void {
-    if (this.sparkle) {
-      this.sparkle.stop();
-      this.sparkle.stopFollow();
-    }
-  }
-
   /* ----------------------------------------------------------------- */
   /* Per-frame magnet + auto-collect                                   */
   /* ----------------------------------------------------------------- */
@@ -205,6 +189,15 @@ export class Pickup extends Phaser.Physics.Arcade.Sprite implements PickupLike {
 
     const player = this.ctx.player;
     if (!player || !player.active) return;
+
+    // Gems and the rare vacuum magnet shimmer through the shared emitter.
+    if (this.pickupType === 'xp' || this.pickupType === 'magnet') {
+      this.sparkleLeft -= delta;
+      if (this.sparkleLeft <= 0) {
+        this.sparkleLeft = SPARKLE_INTERVAL_MS;
+        this.ctx.sparkleAt(this.x, this.y);
+      }
+    }
 
     const dx = player.x - this.x;
     const dy = player.y - this.y;
@@ -352,7 +345,6 @@ export class Pickup extends Phaser.Physics.Arcade.Sprite implements PickupLike {
   deactivate(): void {
     this.bobTween?.stop();
     this.bobTween = undefined;
-    this.stopSparkle();
     this.homing = false;
 
     if (this.body) {

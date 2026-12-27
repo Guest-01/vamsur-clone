@@ -110,6 +110,7 @@ export class GameScene extends Phaser.Scene {
   private sparkFx!: Phaser.GameObjects.Particles.ParticleEmitter;
   private poofFx!: Phaser.GameObjects.Particles.ParticleEmitter;
   private burstFx!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private sparkleFx!: Phaser.GameObjects.Particles.ParticleEmitter;
 
   // --- HUD timer throttle -------------------------------------------------
   private lastTimerEmit = 0;
@@ -202,6 +203,20 @@ export class GameScene extends Phaser.Scene {
       })
       .setDepth(DEPTH.FX);
 
+    // Idle gem twinkle. ONE emitter for every gem, on its own depth just above
+    // them: an additive emitter per gem interleaves blend modes with the gem
+    // sprites and breaks the draw batch twice per gem.
+    this.sparkleFx = this.add
+      .particles(0, 0, TEXTURES.SPARK, {
+        lifespan: 600,
+        speed: { min: 2, max: 10 },
+        scale: { start: 0.5, end: 0 },
+        alpha: { start: 0.9, end: 0 },
+        blendMode: Phaser.BlendModes.ADD,
+        emitting: false,
+      })
+      .setDepth(DEPTH.PICKUP + 0.5);
+
     // 4) Base stats from the chosen character -----------------------------
     this.stats = createBaseStats(this.character);
 
@@ -275,6 +290,9 @@ export class GameScene extends Phaser.Scene {
       deathPoofAt: (x, y) => {
         this.poofFx.explode(8, x, y);
         Sound.play('enemyDie');
+      },
+      sparkleAt: (x, y) => {
+        if (this.cameras.main.worldView.contains(x, y)) this.sparkleFx.emitParticleAt(x, y, 1);
       },
       collectBurstAt: (x, y, tint, quantity) => {
         this.burstFx.setParticleTint(tint);
@@ -489,24 +507,81 @@ export class GameScene extends Phaser.Scene {
     this.popText(enemy.x, enemy.y - 18, txt, color);
   }
 
-  /** Pool a Pickup as an xp gem of the given value. */
+  /**
+   * Pool a Pickup as an xp gem of the given value. With the pool full, the xp
+   * folds into the nearest gem on the ground instead, so none is lost.
+   */
   private spawnXpGem(x: number, y: number, value: number): void {
-    this.acquirePickup().spawn(this.ctx, 'xp', x, y, value);
+    const p = this.acquirePickup();
+    const heir = p ? null : this.findPickup('xp', x, y, 'nearest');
+    if (heir) heir.absorbXp(value);
+    else (p ?? this.evictPickup())?.spawn(this.ctx, 'xp', x, y, value);
   }
 
-  /** Pool a Pickup of an arbitrary type. */
+  /**
+   * Pool a Pickup of an arbitrary type. With the pool full, something less
+   * important makes room (see evictPickup) — a boss chest must never be lost.
+   */
   private spawnPickup(x: number, y: number, type: PickupType, value?: number): void {
-    this.acquirePickup().spawn(this.ctx, type, x, y, value ?? 0);
+    const p = this.acquirePickup() ?? this.evictPickup();
+    p?.spawn(this.ctx, type, x, y, value ?? 0);
   }
 
-  /** Get a dead Pickup from the pool, growing it on demand. */
-  private acquirePickup(): Pickup {
-    let p = this.pickups.getFirstDead(false) as Pickup | null;
-    if (!p) {
-      p = new Pickup(this);
-      this.pickups.add(p, true);
-    }
+  /**
+   * Get a dead Pickup from the pool, growing it on demand. Null when the pool
+   * is at maxSize: Group.add() silently ignores members past the cap, so an
+   * extra instance would live in the scene forever without being recyclable.
+   */
+  private acquirePickup(): Pickup | null {
+    const dead = this.pickups.getFirstDead(false) as Pickup | null;
+    if (dead) return dead;
+    if (this.pickups.isFull()) return null;
+    const p = new Pickup(this);
+    this.pickups.add(p, true);
     return p;
+  }
+
+  /**
+   * Free a slot in a full pool: the gem farthest from the player hands its xp
+   * to its nearest neighbour. With no gem pair to merge, the farthest coin goes.
+   */
+  private evictPickup(): Pickup | null {
+    const { x, y } = this.player;
+    const gem = this.findPickup('xp', x, y, 'farthest');
+    const heir = gem && this.findPickup('xp', gem.x, gem.y, 'nearest', gem);
+    if (gem && heir) {
+      heir.absorbXp(gem.value);
+      gem.deactivate();
+      return gem;
+    }
+    const coin = this.findPickup('gold', x, y, 'farthest');
+    coin?.deactivate();
+    return coin;
+  }
+
+  /** Nearest / farthest active pickup of `type` from (x,y). */
+  private findPickup(
+    type: PickupType,
+    x: number,
+    y: number,
+    pick: 'nearest' | 'farthest',
+    exclude?: Pickup
+  ): Pickup | null {
+    const sign = pick === 'nearest' ? 1 : -1;
+    let best: Pickup | null = null;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const child of this.pickups.getChildren()) {
+      const pk = child as Pickup;
+      if (!pk.active || pk.pickupType !== type || pk === exclude) continue;
+      const dx = pk.x - x;
+      const dy = pk.y - y;
+      const score = sign * (dx * dx + dy * dy);
+      if (score < bestScore) {
+        bestScore = score;
+        best = pk;
+      }
+    }
+    return best;
   }
 
   /** gold = round(n × greed × gold-rush × curse bonus); emit the change. */
@@ -564,6 +639,7 @@ export class GameScene extends Phaser.Scene {
       this.player.maxHp = this.stats.maxHp;
       if (this.player.hp > this.player.maxHp) this.player.hp = this.player.maxHp;
     }
+    this.ctx.weaponSystem.refreshPersistent();
     // Callers emit HP/ITEMS/etc. as appropriate.
   }
 
@@ -656,8 +732,9 @@ export class GameScene extends Phaser.Scene {
       ease: 'Quad.easeOut',
       onComplete: () => {
         t!.setActive(false).setVisible(false);
-        // recycle for reuse
-        if (this.popPool.length < 64) this.popPool.push(t!);
+        // Always recycle: the pool is bounded by the peak number of numbers on
+        // screen, and a Text dropped here would stay in the scene forever.
+        this.popPool.push(t!);
       },
     });
   }
