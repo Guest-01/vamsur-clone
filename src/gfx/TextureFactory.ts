@@ -37,6 +37,7 @@ export class TextureFactory {
     this.bgTile(scene);
     this.vignette(scene);
     this.icons(scene);
+    this.popFont(scene);
   }
 
   /* --- helpers --- */
@@ -62,6 +63,49 @@ export class TextureFactory {
   }
 
   /* --- textures --- */
+
+  /**
+   * Bitmap font for combat text: white glyphs with a black outline, so a tint
+   * colours the fill and leaves the outline black. Unlike a Text object,
+   * changing a BitmapText re-renders no canvas and uploads no texture.
+   * Characters outside POP_CHARS are not drawn.
+   */
+  private static popFont(scene: Phaser.Scene): void {
+    const POP_CHARS = '0123456789+-!?%.ABCDEFGHIJKLMNOPQRSTUVWXYZ ';
+    const size = 10; // Press Start 2P is monospaced: glyph advance === font size
+    const pad = 2; // room for the outline
+    const cell = size + pad * 2;
+    this.canvasTex(scene, TEXTURES.POP_FONT, cell * POP_CHARS.length, cell, (ctx) => {
+      ctx.font = `${size}px "Press Start 2P", monospace`;
+      ctx.textBaseline = 'top';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#000000';
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < POP_CHARS.length; i++) {
+        ctx.strokeText(POP_CHARS[i], i * cell + pad, pad);
+        ctx.fillText(POP_CHARS[i], i * cell + pad, pad);
+      }
+    });
+
+    // Phaser's typings are off here: Parse returns the cache entry (not the inner
+    // font data), and xAdvance is missing from the character type.
+    const font = Phaser.GameObjects.RetroFont.Parse(scene, {
+      image: TEXTURES.POP_FONT,
+      width: cell,
+      height: cell,
+      chars: POP_CHARS,
+      charsPerRow: POP_CHARS.length,
+      'offset.x': 0,
+      'offset.y': 0,
+      'spacing.x': 0,
+      'spacing.y': 0,
+      lineSpacing: 0,
+    }) as unknown as { data: { chars: Record<string, { xAdvance: number }> } };
+    // the outline padding overlaps between neighbours instead of spacing them out
+    for (const glyph of Object.values(font.data.chars)) glyph.xAdvance = size;
+    scene.cache.bitmapFont.add(TEXTURES.POP_FONT, font);
+  }
 
   private static pixel(scene: Phaser.Scene): void {
     const g = this.gfx(scene);

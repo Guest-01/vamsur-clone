@@ -35,6 +35,16 @@ export const DEPTH = {
   VIGNETTE: 90,
 } as const;
 
+/** Floating combat text. */
+export const POPTEXT = {
+  /**
+   * Damage numbers allowed on screen at once; further ones are skipped (the
+   * damage still lands). A maxed build would otherwise stack ~270 of them into
+   * an unreadable pile. Heal / MISS / VACUUM texts ignore the cap.
+   */
+  MAX_DAMAGE_NUMBERS: 150,
+} as const;
+
 /** Gothic palette. */
 export const COLORS = {
   GOLD: 0xc9a24b,

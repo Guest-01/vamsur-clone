@@ -24,6 +24,7 @@ import {
   DEPTH,
   COLORS,
   PLAYER,
+  POPTEXT,
   RUN,
   SCORE,
   SPAWN,
@@ -111,7 +112,9 @@ export class GameScene extends Phaser.Scene {
   private showingLevelUp = false;
 
   // --- pop-text pool ------------------------------------------------------
-  private popPool: Phaser.GameObjects.Text[] = [];
+  private popPool: Phaser.GameObjects.BitmapText[] = [];
+  /** floating texts currently animating */
+  private popLive = 0;
 
   // --- shared one-shot FX emitters (persistent, explode() per event) ------
   private sparkFx!: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -142,6 +145,7 @@ export class GameScene extends Phaser.Scene {
     this.showingLevelUp = false;
     this.lastTimerEmit = 0;
     this.popPool = [];
+    this.popLive = 0;
     this.shakeUntil = 0;
     this.shakeIntensity = 0;
     this.lastSmallShakeAt = 0;
@@ -511,6 +515,7 @@ export class GameScene extends Phaser.Scene {
     enemy.takeDamage(final, { x: this.player.x, y: this.player.y }, opts?.knockback);
 
     // Damage number, lifted slightly above the enemy.
+    if (this.popLive >= POPTEXT.MAX_DAMAGE_NUMBERS) return;
     const color = crit ? COLORS.GOLD_LIGHT : COLORS.BONE;
     const txt = crit ? `${final}!` : `${final}`;
     this.popText(enemy.x, enemy.y - 18, txt, color);
@@ -713,19 +718,13 @@ export class GameScene extends Phaser.Scene {
   private popText(x: number, y: number, text: string, color?: number): void {
     let t = this.popPool.pop();
     if (!t) {
-      t = this.add.text(0, 0, '', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '10px',
-        color: '#ffffff',
-        stroke: '#000000',
-        strokeThickness: 3,
-      });
+      t = this.add.bitmapText(0, 0, TEXTURES.POP_FONT, '');
       t.setOrigin(0.5, 0.5).setDepth(DEPTH.POPTEXT);
     }
 
-    const hex = '#' + (color ?? 0xffffff).toString(16).padStart(6, '0');
+    this.popLive++;
     t.setText(text)
-      .setColor(hex)
+      .setTint(color ?? 0xffffff)
       .setPosition(x, y)
       .setActive(true)
       .setVisible(true)
@@ -741,8 +740,9 @@ export class GameScene extends Phaser.Scene {
       ease: 'Quad.easeOut',
       onComplete: () => {
         t!.setActive(false).setVisible(false);
+        this.popLive--;
         // Always recycle: the pool is bounded by the peak number of numbers on
-        // screen, and a Text dropped here would stay in the scene forever.
+        // screen, and a text dropped here would stay in the scene forever.
         this.popPool.push(t!);
       },
     });

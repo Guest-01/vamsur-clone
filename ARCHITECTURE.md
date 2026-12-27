@@ -267,7 +267,7 @@ implements all `GameContext` helpers.
 - `addXp` → `experienceSystem.addXp`. `addGold(n)` → `run.gold += round(n*stats.greed)`; emit `GOLD_CHANGED`. `addKill` → `run.kills++`; emit `KILLS_CHANGED`.
 - `recomputeStats()` → `recomputeStats(stats, character, run.ownedItems)` (from `systems/stats.ts`); then clamp `player.hp <= maxHp`; call `weaponSystem.refreshPersistent()` so orb count / aura size follow the new stats; emit nothing (callers emit as needed).
 - `queueLevelUp()` as above. `shakeCamera(i,d)` → `cameras.main.shake(d ?? 150, i ?? 0.005)`.
-- `popText(x,y,text,color?)`: floating `Text` (font Press Start 2P ~10px), depth `DEPTH.POPTEXT`, tween up + fade then destroy (pool if easy). Keep them cheap.
+- `popText(x,y,text,color?)`: pooled `BitmapText` (`TEXTURES.POP_FONT`, baked by TextureFactory; only the characters listed there render), depth `DEPTH.POPTEXT`, tween up + fade then back to the pool. Damage numbers are capped at `POPTEXT.MAX_DAMAGE_NUMBERS`.
 - `hitSparkAt(x,y)` / `deathPoofAt(x,y)` / `collectBurstAt(x,y,tint,quantity?)`:
   pooled one-shot FX. GameScene owns one persistent particle emitter per effect
   and `explode()`s it at the given position — never allocate + destroy an

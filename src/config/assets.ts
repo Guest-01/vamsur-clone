@@ -46,6 +46,9 @@ export const TEXTURES = {
   PICKUP_MAGNET: 'gen-pickup-magnet', // gold horseshoe — the vacuum floor drop
   // (distinct from the red ICON_MAGNET used by the passive item)
 
+  // --- generated: bitmap font for floating combat text (texture + font key) ---
+  POP_FONT: 'gen-pop-font',
+
   // --- generated: background + overlays ---
   BG_TILE: 'gen-bgtile', // 64x64 tileable dark dungeon floor
   VIGNETTE: 'gen-vignette', // radial darkening overlay
