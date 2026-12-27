@@ -111,7 +111,7 @@ export class GameOverScene extends Phaser.Scene {
 
   private buildHeadline(W: number, s: RunSummary): void {
     const top = GAME.HEIGHT / 2 - 390 + 30;
-    const title = s.victory ? 'YOU SURVIVED' : 'YOU DIED';
+    const title = s.victory ? 'YOU SURVIVED' : s.abandoned ? 'RUN ENDED' : 'YOU DIED';
     const color = s.victory ? COLORS.GOLD_LIGHT : COLORS.BLOOD_LIGHT;
 
     const headline = this.add
@@ -147,7 +147,11 @@ export class GameOverScene extends Phaser.Scene {
 
     // flavour + (hard mode) the curse badge, merged into a single line so the
     // headline zone stays two rows tall.
-    const flavour = s.victory ? '영원한 밤을 견뎌냈다' : '어둠에 삼켜졌다';
+    const flavour = s.victory
+      ? '영원한 밤을 견뎌냈다'
+      : s.abandoned
+        ? '묘지에서 발길을 돌렸다'
+        : '어둠에 삼켜졌다';
     const subtitle = s.curse > 0 ? `${flavour}  ·  ☠ 저주 계약 ${s.curse}단계` : flavour;
     this.add
       .text(W / 2, top + 100, subtitle, {

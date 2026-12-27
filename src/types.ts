@@ -46,6 +46,8 @@ export const EVENTS = {
   VICTORY_CHOICE: 'victory-choice',
   /** {} — UI -> game: the victory screen was dismissed; finalise the run */
   VICTORY_DECIDED: 'victory-decided',
+  /** {} — UI -> game: the player gave up from the pause screen; finalise the run */
+  RUN_ABANDONED: 'run-abandoned',
   /** {elapsedMs:number} emitted ~4x/sec */
   TIMER: 'timer',
   /** {owned: OwnedWeaponView[]} */
@@ -407,6 +409,8 @@ export interface RunSummary {
   kills: number;
   gold: number;
   victory: boolean;
+  /** the player gave up from the pause screen (counts as a defeat) */
+  abandoned: boolean;
   /** curse contract level this run was played at (0 = none) */
   curse: number;
   /** final run score (already curse-multiplied; see balance.SCORE) */

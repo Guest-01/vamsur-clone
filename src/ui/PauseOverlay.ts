@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { SCENES } from '../types';
 import type { OwnedWeaponView, OwnedItemView, IconRef, PlayerStats } from '../types';
 import { GAME, COLORS, DEPTH, DEFAULT_STATS } from '../config/balance';
 import { Sound } from '../audio/Sound';
@@ -77,6 +76,8 @@ export class PauseOverlay {
   private onResume: () => void = () => {};
   /** callback the UIScene supplies to open the guide overlay. */
   private onHelp: () => void = () => {};
+  /** give-up handler, set by the UIScene */
+  private onQuit: () => void = () => {};
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -125,7 +126,7 @@ export class PauseOverlay {
     this.helpBtn = this.makeButton(cx, by, '가이드', COLORS.PARCHMENT, () => {
       this.onHelp();
     });
-    this.quitBtn = this.makeButton(cx + 340, by, '메뉴로', COLORS.BLOOD, () => {
+    this.quitBtn = this.makeButton(cx + 340, by, '그만하기', COLORS.BLOOD, () => {
       this.quit();
     });
     this.root.add(this.resumeBtn);
@@ -163,6 +164,11 @@ export class PauseOverlay {
     this.onHelp = cb;
   }
 
+  /** Register the callback run when the player gives up the run. */
+  setOnQuit(cb: () => void): void {
+    this.onQuit = cb;
+  }
+
   show(summary: PauseSummary): void {
     this.relayout(); // re-centre chrome for the current live width first
     this.rebuildBody(summary);
@@ -188,8 +194,7 @@ export class PauseOverlay {
 
   private quit(): void {
     this.hide();
-    this.scene.scene.stop(SCENES.GAME);
-    this.scene.scene.start(SCENES.MENU);
+    this.onQuit();
   }
 
   destroy(): void {

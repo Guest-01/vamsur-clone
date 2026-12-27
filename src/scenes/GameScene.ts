@@ -378,6 +378,8 @@ export class GameScene extends Phaser.Scene {
       this
     );
 
+    this.events.on(EVENTS.RUN_ABANDONED, () => this.endRun(false, true), this);
+
     // 15) Emit the initial HUD state on the next tick so the just-launched
     //     UIScene has had a chance to subscribe. (UIScene also pulls a
     //     snapshot via getHudSnapshot() in its own create.)
@@ -889,7 +891,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Finalise the run: build the summary, persist best time, transition. */
-  private endRun(victory: boolean): void {
+  private endRun(victory: boolean, abandoned = false): void {
     if (this.run.gameOver) return;
     this.run.gameOver = true;
     this.run.victory = victory;
@@ -924,6 +926,7 @@ export class GameScene extends Phaser.Scene {
       kills: this.run.kills,
       gold: this.run.gold,
       victory,
+      abandoned,
       curse: this.run.curse,
       score: this.currentScore(),
       scoreBreakdown: this.scoreTerms(),
@@ -1016,6 +1019,7 @@ export class GameScene extends Phaser.Scene {
     this.events.off(EVENTS.UPGRADE_CHOSEN);
     this.events.off(EVENTS.REROLL_REQUESTED);
     this.events.off(EVENTS.VICTORY_DECIDED);
+    this.events.off(EVENTS.RUN_ABANDONED);
     this.popPool.length = 0;
   }
 }

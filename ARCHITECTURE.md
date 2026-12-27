@@ -264,7 +264,7 @@ implements all `GameContext` helpers.
   - `queueLevelUp()`: `this.pendingLevelUps++`; if not currently showing, `showNextLevelUp()`.
   - `showNextLevelUp()`: `const options = ctx.upgradeSystem.rollOptions(RUN.LEVELUP_CHOICES)`; `this.events.emit(EVENTS.LEVEL_UP, { level: run.level, options })`; golden flash; `this.scene.pause()` (pauses GameScene only — UI stays up).
   - `onUpgradeChosen({ option })`: `ctx.upgradeSystem.apply(option)`; `this.pendingLevelUps--`; if `> 0` `showNextLevelUp()` (stay paused) else `this.scene.resume()` + close.
-- Pause: `openPause()` → `this.events.emit(EVENTS.PAUSE_TOGGLED, { paused: true })`; `this.scene.pause()`. (UIScene resumes us via `this.scene.resume('Game')`.)
+- Pause: `openPause()` → `this.events.emit(EVENTS.PAUSE_TOGGLED, { paused: true })`; `this.scene.pause()`. (UIScene resumes us via `this.scene.resume('Game')`; giving up emits `RUN_ABANDONED` → `endRun(false, true)`, which banks gold and shows the results like a death.)
 - Death/Victory: `endRun(victory)`: `run.gameOver = true; run.victory = victory`; build `RunSummary` (time/level/kills/gold + `weaponSystem.getOwned()` views + `upgradeSystem.getItemViews()`); persist best time to `localStorage`/registry; `this.scene.stop(SCENES.UI)`; `this.scene.start(SCENES.GAME_OVER, { summary })`. `handleDeath()`: if `stats.revives > 0` → consume one, heal to 50%, brief invuln + nova fx, set `isAlive=true`; else `endRun(false)`.
 - `getHudSnapshot()`: returns `{ hp, maxHp, xp, xpToNext, level, kills, gold, elapsedMs, weapons: OwnedWeaponView[], items: OwnedItemView[] }` for UIScene initial draw.
 

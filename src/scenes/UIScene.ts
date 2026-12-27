@@ -206,6 +206,7 @@ export class UIScene extends Phaser.Scene {
     // the (still-visible) pause panel and closes back to it.
     this.helpOverlay = new HelpOverlay(this);
     this.pauseOverlay.setOnHelp(() => this.helpOverlay.show());
+    this.pauseOverlay.setOnQuit(() => this.gameScene.events.emit(EVENTS.RUN_ABANDONED, {}));
 
     this.subscribe(gameEvents);
 
