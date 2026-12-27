@@ -13,6 +13,7 @@ import { TEXTURES, FRAMES } from '../config/assets';
 import { COLORS, DEPTH, ENTITY_SCALE } from '../config/balance';
 import { Projectile } from '../entities/Projectile';
 import { Sound } from '../audio/Sound';
+import { GroupPool } from './GroupPool';
 
 /**
  * One orbit re-hit cooldown entry. Enemies are pooled, so the sprite reference
@@ -110,12 +111,14 @@ interface WeaponState {
 export class WeaponSystem implements IWeaponSystem {
   private readonly ctx: GameContext;
   private readonly scene: Phaser.Scene;
+  private readonly projectiles: GroupPool<Projectile>;
   /** ordered map of owned weapons → runtime state */
   private readonly owned = new Map<WeaponId, WeaponState>();
 
   constructor(ctx: GameContext) {
     this.ctx = ctx;
     this.scene = ctx.scene;
+    this.projectiles = new GroupPool(ctx.projectiles, () => new Projectile(ctx.scene));
 
     // Projectile group ↔ enemy group overlap. Every pooled projectile routes
     // its damage through Projectile.hit (pierce-aware, one hit per enemy).
@@ -396,20 +399,6 @@ export class WeaponSystem implements IWeaponSystem {
   }
 
   /* -------------------------------------------------------------- */
-  /* Projectile pool                                                */
-  /* -------------------------------------------------------------- */
-
-  /** Grab a dead Projectile from the pool, creating one if needed. */
-  private getProjectile(): Projectile {
-    let p = this.ctx.projectiles.getFirstDead(false) as Projectile | null;
-    if (!p) {
-      p = new Projectile(this.scene);
-      this.ctx.projectiles.add(p, true);
-    }
-    return p;
-  }
-
-  /* -------------------------------------------------------------- */
   /* Behavior: projectile-facing (knife)                            */
   /* -------------------------------------------------------------- */
 
@@ -435,8 +424,7 @@ export class WeaponSystem implements IWeaponSystem {
       const vx = Math.cos(ang) * spd;
       const vy = Math.sin(ang) * spd;
       const off = tightVolley ? lineStart + lineGap * k : 0;
-      const proj = this.getProjectile();
-      proj.fire(this.ctx, {
+      this.projectiles.acquire()?.fire(this.ctx, {
         x: p.x + perpX * off,
         y: p.y + perpY * off,
         vx,
@@ -480,8 +468,7 @@ export class WeaponSystem implements IWeaponSystem {
       }
       const vx = Math.cos(ang) * spd;
       const vy = Math.sin(ang) * spd;
-      const proj = this.getProjectile();
-      proj.fire(this.ctx, {
+      this.projectiles.acquire()?.fire(this.ctx, {
         x: p.x,
         y: p.y,
         vx,
@@ -565,8 +552,7 @@ export class WeaponSystem implements IWeaponSystem {
       const vx = side * spd * spreadX;
       const vy = -spd * (0.9 + this.ctx.rng.frac() * 0.25); // strong initial toss up
 
-      const proj = this.getProjectile();
-      proj.fire(this.ctx, {
+      this.projectiles.acquire()?.fire(this.ctx, {
         x: p.x,
         y: p.y,
         vx,
@@ -844,8 +830,7 @@ export class WeaponSystem implements IWeaponSystem {
 
     for (let k = 0; k < n; k++) {
       const ang = start + spread * k;
-      const proj = this.getProjectile();
-      proj.fire(this.ctx, {
+      this.projectiles.acquire()?.fire(this.ctx, {
         x: p.x,
         y: p.y,
         vx: Math.cos(ang) * spd,

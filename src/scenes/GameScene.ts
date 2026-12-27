@@ -52,6 +52,7 @@ import { ExperienceSystem } from '../systems/ExperienceSystem';
 import { UpgradeSystem } from '../systems/UpgradeSystem';
 import { RunEvents } from '../systems/RunEvents';
 import { SpatialGrid } from '../systems/SpatialGrid';
+import { GroupPool } from '../systems/GroupPool';
 
 /**
  * World px the floor extends past the view on every side. The camera follow is
@@ -87,6 +88,7 @@ export class GameScene extends Phaser.Scene {
   private enemies!: Phaser.Physics.Arcade.Group;
   private projectiles!: Phaser.Physics.Arcade.Group;
   private pickups!: Phaser.Physics.Arcade.Group;
+  private pickupPool!: GroupPool<Pickup>;
 
   // --- entities / systems -------------------------------------------------
   private player!: Player;
@@ -173,6 +175,7 @@ export class GameScene extends Phaser.Scene {
     this.enemies = this.physics.add.group({ maxSize: SPAWN.POOL_SIZE });
     this.projectiles = this.physics.add.group({ maxSize: 600 });
     this.pickups = this.physics.add.group({ maxSize: 600 });
+    this.pickupPool = new GroupPool(this.pickups, () => new Pickup(this));
 
     // 3.1) Spatial hash the weapon queries read from (rebuilt each update).
     //      Fresh per run — the scene instance is reused on retry.
@@ -526,7 +529,7 @@ export class GameScene extends Phaser.Scene {
    * folds into the nearest gem on the ground instead, so none is lost.
    */
   private spawnXpGem(x: number, y: number, value: number): void {
-    const p = this.acquirePickup();
+    const p = this.pickupPool.acquire();
     const heir = p ? null : this.findPickup('xp', x, y, 'nearest');
     if (heir) heir.absorbXp(value);
     else (p ?? this.evictPickup())?.spawn(this.ctx, 'xp', x, y, value);
@@ -537,22 +540,8 @@ export class GameScene extends Phaser.Scene {
    * important makes room (see evictPickup) — a boss chest must never be lost.
    */
   private spawnPickup(x: number, y: number, type: PickupType, value?: number): void {
-    const p = this.acquirePickup() ?? this.evictPickup();
+    const p = this.pickupPool.acquire() ?? this.evictPickup();
     p?.spawn(this.ctx, type, x, y, value ?? 0);
-  }
-
-  /**
-   * Get a dead Pickup from the pool, growing it on demand. Null when the pool
-   * is at maxSize: Group.add() silently ignores members past the cap, so an
-   * extra instance would live in the scene forever without being recyclable.
-   */
-  private acquirePickup(): Pickup | null {
-    const dead = this.pickups.getFirstDead(false) as Pickup | null;
-    if (dead) return dead;
-    if (this.pickups.isFull()) return null;
-    const p = new Pickup(this);
-    this.pickups.add(p, true);
-    return p;
   }
 
   /**

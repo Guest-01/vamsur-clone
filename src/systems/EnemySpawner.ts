@@ -5,17 +5,20 @@
  *   2. On a fixed cadence (`spawnIntervalSec`), spawns `burst` enemies on a ring
  *      just outside the camera view — as long as the live count is under `cap`.
  *
- * Enemies are pulled from the shared `ctx.enemies` pool using the standard
- * getFirstDead/new pattern (see ARCHITECTURE.md "Entity pooling pattern").
+ * Enemies are pulled from the shared `ctx.enemies` group through a GroupPool
+ * (see ARCHITECTURE.md "Entity pooling pattern"). SPAWN.POOL_SIZE covers the
+ * worst-case concurrent count, so the pool never runs dry in practice.
  */
 import type { EnemyDef, GameContext, IEnemySpawner } from '../types';
 import { ENEMIES, WAVES } from '../content/enemies';
 import { CHAMPION, SPAWN, championChance, curseMults } from '../config/balance';
 import { Enemy } from '../entities/Enemy';
 import { Sound } from '../audio/Sound';
+import { GroupPool } from './GroupPool';
 
 export class EnemySpawner implements IEnemySpawner {
   private ctx: GameContext;
+  private readonly pool: GroupPool<Enemy>;
 
   /** index into WAVES of the currently active wave (-1 = none yet). */
   private activeWaveIndex = -1;
@@ -26,6 +29,7 @@ export class EnemySpawner implements IEnemySpawner {
 
   constructor(ctx: GameContext) {
     this.ctx = ctx;
+    this.pool = new GroupPool(ctx.enemies, () => new Enemy(ctx.scene));
   }
 
   update(_time: number, delta: number): void {
@@ -159,12 +163,6 @@ export class EnemySpawner implements IEnemySpawner {
 
   /** Pull (or grow) an Enemy from the pool and spawn it. */
   private spawnEnemy(def: EnemyDef, x: number, y: number): void {
-    const group = this.ctx.enemies;
-    let e = group.getFirstDead(false) as Enemy | null;
-    if (!e) {
-      e = new Enemy(this.ctx.scene);
-      group.add(e, true);
-    }
-    e.spawn(this.ctx, def, x, y);
+    this.pool.acquire()?.spawn(this.ctx, def, x, y);
   }
 }

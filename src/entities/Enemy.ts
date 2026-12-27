@@ -3,12 +3,8 @@
  * with juicy feedback (white flash, knockback, hit sparks), and drops loot on
  * death. See ARCHITECTURE.md §B.
  *
- * Enemies are POOLED via a plain Arcade group (no classType). The owning system
- * (EnemySpawner) reuses dead instances:
- *
- *   let e = group.getFirstDead(false) as Enemy | null;
- *   if (!e) { e = new Enemy(scene); group.add(e, true); }
- *   e.spawn(ctx, def, x, y);
+ * Enemies are POOLED via a plain Arcade group (no classType): EnemySpawner takes
+ * instances from a GroupPool and calls `spawn()` on them.
  *
  * When done an enemy calls `deactivate()` (disable body + hide) so the pool can
  * recycle it.

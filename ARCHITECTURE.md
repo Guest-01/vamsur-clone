@@ -81,15 +81,16 @@ Read these files first — they are the single source of truth and already exist
 ## Entity pooling pattern (use everywhere)
 
 Groups are **plain Arcade physics groups** (no `classType`). Each owning system
-pools its own instances:
+pools its own instances through `systems/GroupPool.ts`:
 
 ```ts
-let e = group.getFirstDead(false) as Enemy | null;
-if (!e) { e = new Enemy(scene); group.add(e, true); }
-e.spawn(ctx, def, x, y);   // activates + positions + resets state
+const pool = new GroupPool(ctx.enemies, () => new Enemy(scene));
+pool.acquire()?.spawn(ctx, def, x, y); // activates + positions + resets state
 ```
 
-`getFirstDead` returns an inactive (`active === false`) member. Entities call
+`acquire()` reuses an inactive member, grows the group up to its `maxSize`, and
+returns **null** when it is full — never `new` an entity around the pool, because
+`Group.add()` silently drops members past `maxSize` and they leak. Entities call
 `this.deactivate()` (disable body, `setActive(false).setVisible(false)`) when done.
 
 Because instances are recycled, a sprite reference alone can't identify "the
