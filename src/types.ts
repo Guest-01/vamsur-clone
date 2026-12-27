@@ -312,7 +312,7 @@ export interface CharacterDef {
   blurb: string;
 }
 
-export type EnemyBehaviorKind = 'chase' | 'wander-chase' | 'charger';
+export type EnemyBehaviorKind = 'chase' | 'wander-chase';
 
 export interface EnemyDef {
   id: EnemyId;
