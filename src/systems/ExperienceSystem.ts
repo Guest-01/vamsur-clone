@@ -6,7 +6,6 @@
  * announces changes on `ctx.events` (the GameScene's emitter that the HUD
  * listens to).
  */
-import Phaser from 'phaser';
 import type { GameContext, IExperienceSystem } from '../types';
 import { EVENTS } from '../types';
 import { curseMults, xpForLevel } from '../config/balance';
@@ -55,8 +54,3 @@ export class ExperienceSystem implements IExperienceSystem {
     });
   }
 }
-
-// Touch the Phaser import so the `import Phaser` (mandated style) is never
-// flagged as unused by tooling; it carries the type namespace this file relies
-// on indirectly via GameContext.
-void Phaser;

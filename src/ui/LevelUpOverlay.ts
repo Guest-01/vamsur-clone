@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SCENES, EVENTS } from '../types';
+import { EVENTS } from '../types';
 import type { UpgradeOption, IconRef } from '../types';
 import { TEXTURES } from '../config/assets';
 import { COLORS, GAME, DEPTH } from '../config/balance';
@@ -358,7 +358,7 @@ export class LevelUpOverlay {
 
     // level pips along the bottom (skip for heal/gold fallbacks).
     if (opt.maxLevel > 1 && (opt.isWeapon || opt.kind === 'new-item' || opt.kind === 'level-item')) {
-      const pips = this.makePips(opt.level, opt.maxLevel, opt.rarityColor, h / 2 - 44, w);
+      const pips = this.makePips(opt.level, opt.maxLevel, opt.rarityColor, h / 2 - 44);
       pips.forEach((p) => container.add(p));
     }
 
@@ -393,8 +393,7 @@ export class LevelUpOverlay {
     level: number,
     maxLevel: number,
     color: number,
-    yLocal: number,
-    cardW: number
+    yLocal: number
   ): Phaser.GameObjects.GameObject[] {
     const out: Phaser.GameObjects.GameObject[] = [];
     // cap visual pips so very long weapons (maxLevel 8) still fit.

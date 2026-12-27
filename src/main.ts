@@ -45,16 +45,16 @@ async function waitForFonts(): Promise<void> {
   try {
     // Register the Galmuri11 face from its bundled woff2 (see imports above).
     const galmuri = new FontFace('Galmuri11', `url(${galmuri11Url}) format('woff2')`);
-    (document as any).fonts.add(await galmuri.load());
+    document.fonts.add(await galmuri.load());
     await Promise.all([
-      (document as any).fonts.load('16px "Press Start 2P"'),
-      (document as any).fonts.load('16px "Cinzel"'),
-      (document as any).fonts.load('700 16px "Cinzel"'),
+      document.fonts.load('16px "Press Start 2P"'),
+      document.fonts.load('16px "Cinzel"'),
+      document.fonts.load('700 16px "Cinzel"'),
       // A Korean sample string pulls in the right unicode-range subsets.
-      (document as any).fonts.load('16px "Noto Serif KR"', '가나다'),
-      (document as any).fonts.load('700 16px "Noto Serif KR"', '가나다'),
+      document.fonts.load('16px "Noto Serif KR"', '가나다'),
+      document.fonts.load('700 16px "Noto Serif KR"', '가나다'),
     ]);
-    await (document as any).fonts.ready;
+    await document.fonts.ready;
   } catch {
     /* fall back to system fonts */
   }

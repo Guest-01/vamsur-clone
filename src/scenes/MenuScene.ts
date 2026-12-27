@@ -115,8 +115,8 @@ export class MenuScene extends Phaser.Scene {
     this.buildBackdrop(W, H);
     this.buildWanderers(W, H);
     this.buildTitle(W);
-    this.buildCharacterCards(W, H);
-    this.buildDetailPanel(W, H);
+    this.buildCharacterCards(W);
+    this.buildDetailPanel(W);
     this.help = new HelpOverlay(this);
     this.buildFooter(W, H);
 
@@ -262,7 +262,7 @@ export class MenuScene extends Phaser.Scene {
 
   /* ----------------------- character cards ------------------------ */
 
-  private buildCharacterCards(W: number, H: number): void {
+  private buildCharacterCards(W: number): void {
     const n = CHARACTERS.length;
     const cardW = 264;
     const gap = 56;
@@ -396,7 +396,7 @@ export class MenuScene extends Phaser.Scene {
 
   /* ----------------------- detail panel --------------------------- */
 
-  private buildDetailPanel(W: number, H: number): void {
+  private buildDetailPanel(W: number): void {
     const py = 720;
     const pw = 1240;
     const ph = 232;

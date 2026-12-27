@@ -6,7 +6,6 @@
  * card back into the weapon system / run state. Like every gameplay module it
  * speaks only through the GameContext.
  */
-import Phaser from 'phaser';
 import type {
   GameContext,
   IUpgradeSystem,
@@ -355,6 +354,3 @@ export class UpgradeSystem implements IUpgradeSystem {
     return views;
   }
 }
-
-// Keep the mandated `import Phaser` referenced (RNG/types flow through ctx).
-void Phaser;

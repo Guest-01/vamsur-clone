@@ -12,7 +12,6 @@
  * gameplay module it only talks through the GameContext (plus the spawner
  * handed in by the GameScene for the parade spawns).
  */
-import Phaser from 'phaser';
 import type { GameContext } from '../types';
 import { EVENTS } from '../types';
 import type { EnemySpawner } from './EnemySpawner';
@@ -188,6 +187,3 @@ export class RunEvents {
     }
   }
 }
-
-// Keep the mandated `import Phaser` referenced (types flow through ctx).
-void Phaser;

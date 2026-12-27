@@ -8,8 +8,7 @@
  * Enemies are pulled from the shared `ctx.enemies` pool using the standard
  * getFirstDead/new pattern (see ARCHITECTURE.md "Entity pooling pattern").
  */
-import Phaser from 'phaser';
-import type { EnemyDef, GameContext, IEnemySpawner, WaveEntry } from '../types';
+import type { EnemyDef, GameContext, IEnemySpawner } from '../types';
 import { ENEMIES, WAVES } from '../content/enemies';
 import { CHAMPION, SPAWN, championChance, curseMults } from '../config/balance';
 import { Enemy } from '../entities/Enemy';

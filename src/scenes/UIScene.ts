@@ -709,7 +709,6 @@ export class UIScene extends Phaser.Scene {
   /** Full-width thin XP bar at the very top + a circular "Lv N" badge. */
   private buildXpBar(): void {
     const barH = 24;
-    const y = barH / 2;
     const w = this.scale.width; // live full-screen width
     this.xpBarWidth = w;
 

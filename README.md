@@ -10,6 +10,8 @@ npm install      # 최초 1회 (의존성 설치)
 npm run dev      # 개발 서버 → 브라우저에서 http://localhost:5173 접속
 npm run build    # 타입 체크 + 프로덕션 빌드 (dist/)
 npm run preview  # 빌드 결과 미리보기
+npm test         # 단위 테스트 (Vitest)
+npm run lint     # ESLint
 ```
 
 > 개발 서버는 자동으로 브라우저를 열지 않습니다. 출력된 `http://localhost:5173` 로 직접 접속하세요.

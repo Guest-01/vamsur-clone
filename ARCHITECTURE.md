@@ -37,7 +37,9 @@ Read these files first — they are the single source of truth and already exist
    **Two sanctioned exceptions:** a system that OWNS a pool imports its pooled
    entity class (`EnemySpawner` → `Enemy`, `WeaponSystem` → `Projectile`), and
    the GameScene — as the integrator — imports every concrete class it wires.
-2. **`import Phaser from 'phaser'`** at the top of every file using Phaser.
+2. **`import Phaser from 'phaser'`** at the top of every file using Phaser at
+   runtime — and only there. Pure logic (config, content, upgrades, xp, meta,
+   spatial grid) stays Phaser-free so the Vitest suite in `tests/` can load it.
 3. **One shared `PlayerStats` object.** `player.stats === ctx.stats`. Upgrades
    mutate it via `ctx.recomputeStats()`; never replace the reference.
 4. Use exact **named exports** and file paths listed under each section.

@@ -156,7 +156,6 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements EnemyLike {
     super.preUpdate(time, delta);
     if (!this.active) return;
 
-    const dt = delta / 1000;
     this.clock += delta;
 
     const player = this.ctx.player;
