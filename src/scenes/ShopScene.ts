@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
 import { SCENES } from '../types';
-import type { ConsumableDef, IconRef } from '../types';
+import type { CharacterId, ConsumableDef, IconRef, WeaponId } from '../types';
 import { TEXTURES } from '../config/assets';
 import { COLORS, GAME, DEPTH, ENTITY_SCALE, RARITY } from '../config/balance';
 import { POWERUPS, CONSUMABLES } from '../content/powerups';
@@ -17,13 +17,11 @@ function hex(c: number): string {
 }
 
 /** One unlockable entry (character or weapon) shown in the UNLOCKS section. */
-interface UnlockEntry {
-  kind: 'char' | 'weapon';
-  id: string;
+type UnlockEntry = {
   name: string;
   icon: IconRef;
   cost: number;
-}
+} & ({ kind: 'char'; id: CharacterId } | { kind: 'weapon'; id: WeaponId });
 
 /**
  * ShopScene — the persistent meta shop.

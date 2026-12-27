@@ -1,8 +1,8 @@
-import type { EnemyDef, WaveEntry } from '../types';
+import type { EnemyDef, EnemyId, WaveEntry } from '../types';
 import { FRAMES } from '../config/assets';
 
 /** Enemy bestiary keyed by id. */
-export const ENEMIES: Record<string, EnemyDef> = {
+export const ENEMIES: Record<EnemyId, EnemyDef> = {
   bat: {
     id: 'bat',
     name: 'Cave Bat',

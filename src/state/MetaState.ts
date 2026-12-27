@@ -6,7 +6,7 @@
  * / localStorage), not an in-run gameplay module, so scenes may import it
  * directly. It is a process-wide singleton (`MetaState`).
  */
-import type { PlayerStats } from '../types';
+import type { CharacterId, PlayerStats, WeaponId } from '../types';
 import { REGISTRY } from '../types';
 import { POWERUPS, CONSUMABLES } from '../content/powerups';
 
@@ -21,8 +21,8 @@ interface MetaSave {
 }
 
 /** Unlocked from the start (the original game); the rest is shop-unlockable. */
-const DEFAULT_CHARS = ['knight', 'mage', 'rogue'];
-const DEFAULT_WEAPONS = ['whip', 'wand', 'knife', 'axe', 'sanctuary', 'orbit'];
+const DEFAULT_CHARS: CharacterId[] = ['knight', 'mage', 'rogue'];
+const DEFAULT_WEAPONS: WeaponId[] = ['whip', 'wand', 'knife', 'axe', 'sanctuary', 'orbit'];
 
 /**
  * One-time gold cost to unlock the expansion characters / weapons. Nudged up
@@ -31,11 +31,11 @@ const DEFAULT_WEAPONS = ['whip', 'wand', 'knife', 'axe', 'sanctuary', 'orbit'];
  * whole locked roster (2,500g) fell to ~1.5 runs of income, so new weapons
  * stopped gating almost immediately.
  */
-export const CHAR_UNLOCK_COST: Record<string, number> = {
+export const CHAR_UNLOCK_COST: Partial<Record<CharacterId, number>> = {
   cleric: 450,
   warrior: 450,
 };
-export const WEAPON_UNLOCK_COST: Record<string, number> = {
+export const WEAPON_UNLOCK_COST: Partial<Record<WeaponId, number>> = {
   greatsword: 200,
   spear: 200,
   runebolt: 260,
@@ -245,15 +245,15 @@ class Meta {
 
   /* ---------------------------- unlocks --------------------------- */
 
-  isCharacterUnlocked(id: string): boolean {
+  isCharacterUnlocked(id: CharacterId): boolean {
     this.load();
     return this.data.characters.includes(id);
   }
-  characterUnlockCost(id: string): number | null {
+  characterUnlockCost(id: CharacterId): number | null {
     if (this.isCharacterUnlocked(id)) return null;
     return CHAR_UNLOCK_COST[id] ?? null;
   }
-  unlockCharacter(id: string): boolean {
+  unlockCharacter(id: CharacterId): boolean {
     const cost = this.characterUnlockCost(id);
     if (cost === null) return false;
     if (!this.spend(cost)) return false;
@@ -262,15 +262,15 @@ class Meta {
     return true;
   }
 
-  isWeaponUnlocked(id: string): boolean {
+  isWeaponUnlocked(id: WeaponId): boolean {
     this.load();
     return this.data.weapons.includes(id);
   }
-  weaponUnlockCost(id: string): number | null {
+  weaponUnlockCost(id: WeaponId): number | null {
     if (this.isWeaponUnlocked(id)) return null;
     return WEAPON_UNLOCK_COST[id] ?? null;
   }
-  unlockWeapon(id: string): boolean {
+  unlockWeapon(id: WeaponId): boolean {
     const cost = this.weaponUnlockCost(id);
     if (cost === null) return false;
     if (!this.spend(cost)) return false;

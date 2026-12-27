@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
 import { SCENES, REGISTRY } from '../types';
-import type { CharacterDef, IconRef, PlayerStats } from '../types';
+import type { CharacterDef, EnemyId, IconRef, PlayerStats } from '../types';
 import { TEXTURES } from '../config/assets';
 import {
   COLORS,
@@ -182,7 +182,7 @@ export class MenuScene extends Phaser.Scene {
 
   /** A couple of enemies idly drifting around behind the menu for life. */
   private buildWanderers(W: number, H: number): void {
-    const pool = ['bat', 'zombie', 'skeleton', 'spider', 'cultist'];
+    const pool: EnemyId[] = ['bat', 'zombie', 'skeleton', 'spider', 'cultist'];
     for (let i = 0; i < 5; i++) {
       const def = ENEMIES[pool[i % pool.length]];
       const x = Phaser.Math.Between(120, W - 120);

@@ -1,4 +1,4 @@
-import type { WeaponDef } from '../types';
+import type { WeaponDef, WeaponId } from '../types';
 import { TEXTURES, FRAMES } from '../config/assets';
 
 const sheet = (frame: number) => ({ texture: TEXTURES.SPRITES, frame });
@@ -28,7 +28,7 @@ const gen = (texture: string) => ({ texture, frame: -1 });
  *
  * Arrays are indexed by (level - 1) and have length === maxLevel.
  */
-export const WEAPONS: Record<string, WeaponDef> = {
+export const WEAPONS: Record<WeaponId, WeaponDef> = {
   // NOTE: internal id/behavior stay 'whip' (referenced by WeaponId, characters,
   // MetaState, the WeaponSystem switch). Only the display name/icon/text below
   // were re-themed from a whip to an instant crimson flash-strike ("일섬"), to

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { GameContext, EnemySprite } from '../types';
+import type { GameContext, EnemySprite, WeaponId } from '../types';
 import { TEXTURES } from '../config/assets';
 import { DEPTH } from '../config/balance';
 
@@ -38,7 +38,7 @@ export interface ProjectileOpts {
   /** pre-rolled crit flag forwarded to damageEnemy (undefined → rolled there) */
   crit?: boolean;
   /** owning weapon id, forwarded to damageEnemy for the per-weapon damage stats */
-  sourceId?: string;
+  sourceId?: WeaponId;
   /**
    * Lobbed (axe) arc parameters. When present the projectile fakes gravity by
    * applying a downward acceleration to its velocity each frame so it arcs up
@@ -73,7 +73,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
   private damage = 0;
   private knockback = 0;
   private crit: boolean | undefined;
-  private sourceId: string | undefined;
+  private sourceId: WeaponId | undefined;
   /** spin rate in rad/s (0 = none) */
   private spin = 0;
   /** fake-gravity acceleration for lobbed shots (0 = straight flight) */

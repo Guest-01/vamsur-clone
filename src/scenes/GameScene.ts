@@ -17,6 +17,7 @@ import {
   type WeaponDamageView,
   type EnemyDef,
   type EnemySprite,
+  type WeaponId,
 } from '../types';
 import { TEXTURES } from '../config/assets';
 import {
@@ -499,7 +500,7 @@ export class GameScene extends Phaser.Scene {
   private damageEnemy(
     enemy: EnemySprite,
     amount: number,
-    opts?: { knockback?: number; crit?: boolean; sourceId?: string }
+    opts?: { knockback?: number; crit?: boolean; sourceId?: WeaponId }
   ): void {
     // Guard: the enemy may have died from an earlier hit this frame.
     if (!enemy || !enemy.active) return;

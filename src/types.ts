@@ -112,10 +112,65 @@ export interface PlayerStats {
 /* Content definitions (data). Implemented in src/content/*.ts         */
 /* ------------------------------------------------------------------ */
 
-export type WeaponId = string;
-export type ItemId = string;
-export type CharacterId = string;
-export type EnemyId = string;
+// Closed unions: the content registries are Record<Id, Def>, so adding an id here
+// without its definition (or the reverse) is a compile error.
+export type WeaponId =
+  | 'whip'
+  | 'wand'
+  | 'knife'
+  | 'axe'
+  | 'sanctuary'
+  | 'orbit'
+  | 'greatsword'
+  | 'spear'
+  | 'runebolt'
+  | 'lightning'
+  | 'boomerang'
+  | 'mine'
+  | 'leech'
+  | 'miasma';
+export type ItemId =
+  | 'hollowHeart'
+  | 'spinach'
+  | 'boots'
+  | 'tome'
+  | 'candelabra'
+  | 'duplicator'
+  | 'attractorb'
+  | 'armor'
+  | 'clover'
+  | 'wings'
+  | 'pummarola'
+  | 'hawkeye'
+  | 'cruelEdge'
+  | 'phantomCloak'
+  | 'phoenixFeather'
+  | 'greedRing'
+  | 'crown';
+export type CharacterId =
+  | 'knight'
+  | 'mage'
+  | 'rogue'
+  | 'cleric'
+  | 'warrior';
+export type EnemyId =
+  | 'bat'
+  | 'zombie'
+  | 'skeleton'
+  | 'spider'
+  | 'cultist'
+  | 'skull'
+  | 'demon'
+  | 'mimic'
+  | 'reaper'
+  | 'wisp'
+  | 'wraith'
+  | 'brute'
+  | 'frostDemon'
+  | 'giantSpider'
+  | 'revenant'
+  | 'boneLord'
+  | 'demonKing';
 
 /** How a weapon behaves. WeaponSystem maps this tag to an implementation. */
 export type WeaponBehaviorKind =
@@ -408,7 +463,7 @@ export type UpgradeKind =
   | 'gold';
 
 export interface UpgradeOption {
-  id: string; // WeaponId | ItemId | 'heal' | 'gold'
+  id: WeaponId | ItemId | 'heal' | 'gold';
   kind: UpgradeKind;
   name: string;
   description: string;

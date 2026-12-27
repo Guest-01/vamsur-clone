@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_STATS } from '../src/config/balance';
-import { REGISTRY } from '../src/types';
+import { REGISTRY, type ItemId, type WeaponId } from '../src/types';
 import { WEAPONS } from '../src/content/weapons';
 import { stubStorage } from './helpers';
 
@@ -51,9 +51,9 @@ it('refuses purchases it cannot afford', async () => {
 
 it('every weapon is either a starter or purchasable', async () => {
   const { MetaState, WEAPON_UNLOCK_COST } = await loadMeta();
-  for (const id of Object.keys(WEAPONS)) {
-    const cost = (WEAPON_UNLOCK_COST as Record<string, number>)[id];
-    expect(MetaState.isWeaponUnlocked(id as never) || cost > 0, id).toBe(true);
+  for (const id of Object.keys(WEAPONS) as WeaponId[]) {
+    const cost = WEAPON_UNLOCK_COST[id] ?? 0;
+    expect(MetaState.isWeaponUnlocked(id) || cost > 0, id).toBe(true);
   }
 });
 
@@ -61,7 +61,7 @@ it('recomputing stats twice does not stack bonuses', async () => {
   await loadMeta({ powerups: { vitality: 2 } });
   const { createBaseStats, recomputeStats } = await import('../src/systems/stats');
   const { CHARACTERS } = await import('../src/content/characters');
-  const items = new Map([['spinach', 3], ['tome', 3]]) as never;
+  const items = new Map<ItemId, number>([['spinach', 3], ['tome', 3]]);
   const stats = createBaseStats(CHARACTERS[0]);
   recomputeStats(stats, CHARACTERS[0], items);
   const once = { ...stats };

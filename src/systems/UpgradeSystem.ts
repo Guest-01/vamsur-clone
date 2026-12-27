@@ -12,7 +12,6 @@ import type {
   ItemDef,
   ItemId,
   OwnedItemView,
-  UpgradeKind,
   UpgradeOption,
   WeaponDef,
   WeaponId,
@@ -25,12 +24,22 @@ import { RUN, RARITY } from '../config/balance';
 import { TEXTURES, FRAMES } from '../config/assets';
 
 /** A weighted candidate before it is materialised into a full UpgradeOption. */
-interface Candidate {
-  kind: UpgradeKind;
-  id: string;
+type Candidate = {
   /** the resulting level after applying (next level) */
   level: number;
   weight: number;
+} & (
+  | { kind: 'new-weapon'; id: WeaponId }
+  | { kind: 'level-weapon'; id: WeaponId }
+  | { kind: 'new-item'; id: ItemId }
+  | { kind: 'level-item'; id: ItemId }
+);
+
+const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
+const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
+
+function defOf(c: Candidate): WeaponDef | ItemDef {
+  return c.kind === 'new-weapon' || c.kind === 'level-weapon' ? WEAPONS[c.id] : ITEMS[c.id];
 }
 
 export class UpgradeSystem implements IUpgradeSystem {
@@ -101,7 +110,7 @@ export class UpgradeSystem implements IUpgradeSystem {
 
     // --- take a brand-new weapon (only if a slot is free) ---
     if (ws.ownedCount() < RUN.MAX_WEAPONS) {
-      for (const id of Object.keys(WEAPONS)) {
+      for (const id of WEAPON_IDS) {
         if (!ws.hasWeapon(id) && MetaState.isWeaponUnlocked(id)) {
           const def = WEAPONS[id];
           out.push({
@@ -129,7 +138,7 @@ export class UpgradeSystem implements IUpgradeSystem {
 
     // --- take a brand-new item (only if a slot is free) ---
     if (run.ownedItems.size < RUN.MAX_ITEMS) {
-      for (const id of Object.keys(ITEMS)) {
+      for (const id of ITEM_IDS) {
         if (!run.ownedItems.has(id)) {
           const def = ITEMS[id];
           out.push({
@@ -154,8 +163,7 @@ export class UpgradeSystem implements IUpgradeSystem {
         if (c.kind === 'new-weapon' || c.kind === 'new-item') {
           desirability = 1;
         } else {
-          const def = c.kind === 'level-weapon' ? WEAPONS[c.id] : ITEMS[c.id];
-          desirability = def ? c.level / def.maxLevel : 0;
+          desirability = c.level / defOf(c).maxLevel;
         }
         c.weight *= 1 + luckBoost * desirability;
       }
@@ -181,7 +189,7 @@ export class UpgradeSystem implements IUpgradeSystem {
   /** Materialise a candidate into the full UpgradeOption the UI renders. */
   private toOption(c: Candidate): UpgradeOption {
     const isWeapon = c.kind === 'new-weapon' || c.kind === 'level-weapon';
-    const def: WeaponDef | ItemDef = isWeapon ? WEAPONS[c.id] : ITEMS[c.id];
+    const def = defOf(c);
     const isNew = c.kind === 'new-weapon' || c.kind === 'new-item';
 
     // Description: the next level's flavour text when levelling, base

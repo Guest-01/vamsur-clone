@@ -9,7 +9,7 @@
  * (see ARCHITECTURE.md "Entity pooling pattern"). SPAWN.POOL_SIZE covers the
  * worst-case concurrent count, so the pool never runs dry in practice.
  */
-import type { EnemyDef, GameContext, IEnemySpawner } from '../types';
+import type { EnemyDef, EnemyId, GameContext, IEnemySpawner } from '../types';
 import { ENEMIES, WAVES } from '../content/enemies';
 import { CHAMPION, SPAWN, championChance, curseMults } from '../config/balance';
 import { Enemy } from '../entities/Enemy';
@@ -25,7 +25,7 @@ export class EnemySpawner implements IEnemySpawner {
   /** ms accumulated toward the next spawn burst. */
   private spawnAccum = 0;
   /** lazily-built champion variants of base defs, keyed by base enemy id. */
-  private readonly championDefs = new Map<string, EnemyDef>();
+  private readonly championDefs = new Map<EnemyId, EnemyDef>();
 
   constructor(ctx: GameContext) {
     this.ctx = ctx;
@@ -84,7 +84,6 @@ export class EnemySpawner implements IEnemySpawner {
     for (let i = 0; i < toSpawn; i++) {
       const id = wave.enemies[(ctx.rng.between(0, wave.enemies.length - 1)) | 0];
       let def = ENEMIES[id];
-      if (!def) continue;
       // Random champion promotion (3min+): a gold-tinted spike with ×5 hp and
       // a fat gem, so the mid/late horde isn't pure uniform chaff.
       if (champChance > 0 && ctx.rng.frac() < champChance) def = this.championDef(def);
@@ -132,9 +131,8 @@ export class EnemySpawner implements IEnemySpawner {
   }
 
   /** Spawn one enemy by id at an absolute position (used by run events). */
-  spawnAt(id: string, x: number, y: number): void {
-    const def = ENEMIES[id];
-    if (def) this.spawnEnemy(def, x, y);
+  spawnAt(id: EnemyId, x: number, y: number): void {
+    this.spawnEnemy(ENEMIES[id], x, y);
   }
 
   /**
@@ -150,9 +148,8 @@ export class EnemySpawner implements IEnemySpawner {
   }
 
   /** Spawn a boss/elite just off-screen on a random side of the player. */
-  private spawnBoss(bossId: string): void {
+  private spawnBoss(bossId: EnemyId): void {
     const def = ENEMIES[bossId];
-    if (!def) return;
     Sound.play('bossSpawn');
     const ring = this.ringRadius();
     const angle = this.ctx.rng.frac() * Math.PI * 2;

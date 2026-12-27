@@ -1,4 +1,4 @@
-import type { ItemDef } from '../types';
+import type { ItemDef, ItemId } from '../types';
 import { TEXTURES, FRAMES } from '../config/assets';
 
 const sheet = (frame: number) => ({ texture: TEXTURES.SPRITES, frame });
@@ -9,7 +9,7 @@ const gen = (texture: string) => ({ texture, frame: -1 });
  * owned level (it is called once per item during a full recompute that starts
  * from the character's base stats).
  */
-export const ITEMS: Record<string, ItemDef> = {
+export const ITEMS: Record<ItemId, ItemDef> = {
   hollowHeart: {
     id: 'hollowHeart',
     name: '생명석',
