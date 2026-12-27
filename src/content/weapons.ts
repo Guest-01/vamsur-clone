@@ -10,7 +10,7 @@ const gen = (texture: string) => ({ texture, frame: -1 });
  *    pierce = pass-throughs, durationMs = max lifetime, area = sprite scale.
  *  - whip: amount = slashes (>=2 hits both sides), area = reach/size mult,
  *    durationMs = slash visual lifetime, pierce ignored (hits all in the
- *    wide/flat forward box — see slashSide in WeaponSystem).
+ *    wide/flat forward box — see slashSide in systems/weapons/melee.ts).
  *  - lobbed: speed = initial throw velocity, durationMs = flight time, area =
  *    impact radius mult, pierce = enemies hit on landing.
  *  - aura: cooldownMs = damage tick interval, area = radius mult, persistent.
@@ -30,7 +30,7 @@ const gen = (texture: string) => ({ texture, frame: -1 });
  */
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
   // NOTE: internal id/behavior stay 'whip' (referenced by WeaponId, characters,
-  // MetaState, the WeaponSystem switch). Only the display name/icon/text below
+  // MetaState, systems/weapons/index.ts). Only the display name/icon/text below
   // were re-themed from a whip to an instant crimson flash-strike ("일섬"), to
   // match the horizontal snap-out fx in slashSide.
   whip: {

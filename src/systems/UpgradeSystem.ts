@@ -199,7 +199,7 @@ export class UpgradeSystem implements IUpgradeSystem {
 
     // "개수" (amount) items do nothing for a pure aura/spin loadout — those
     // behaviors hit every enemy in radius already and never read `amount`
-    // (see WeaponSystem.updateAura / fireSpin). Flag it so a player doesn't
+    // (see AuraBehavior / SpinBehavior). Flag it so a player doesn't
     // burn a pick on a fully dead stat.
     if (c.id === 'duplicator' && this.amountIsDeadWeight()) {
       description += ' (현재 장착 무기엔 효과 없음)';

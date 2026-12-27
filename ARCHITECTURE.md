@@ -135,13 +135,21 @@ re-hit cooldown map) must store + compare `spawnGen` to detect recycling.
 
 ## C. Weapons — `src/systems/WeaponSystem.ts` → `export class WeaponSystem implements IWeaponSystem`
 
-Owns owned-weapon state, firing, projectiles, and projectile↔enemy overlap.
+Tracks owned weapons and routes projectile↔enemy overlap. How a weapon attacks
+lives in `src/systems/weapons/`: one class per `behavior`, registered in
+`weapons/index.ts`, all extending `WeaponBehavior` (or `CooldownBehavior` for
+"do one thing every cooldown") and keeping their runtime state private.
 
-- `constructor(ctx)`: store ctx; `owned = new Map<WeaponId, number>()`; set up `this.scene.physics.add.overlap(ctx.projectiles, ctx.enemies, this.onProjectileHit, undefined, this)`.
-- `addWeapon(id)`: if owned return false; set level 1; emit `WEAPONS_CHANGED` (payload built via a `getOwnedViews()` helper → `OwnedWeaponView[]`). For persistent weapons (`aura`, `orbit`) create their persistent visuals now.
-- `levelUpWeapon(id)`: bump level (cap at `def.maxLevel`); update persistent weapons' visuals (e.g. orbit orb count); emit `WEAPONS_CHANGED`.
+**Adding a weapon:** add its id to `WeaponId` and its table to `WEAPONS`. A new
+attack style also needs a `WeaponBehaviorKind` and a class in the registry; the
+compiler flags whichever part is missing.
+
+- `constructor(ctx)`: build the projectile pool; set up the projectiles ↔ enemies overlap.
+- `addWeapon(id)`: if owned return false; set level 1; `sync()` it; emit `WEAPONS_CHANGED` (`OwnedWeaponView[]`).
+- `levelUpWeapon(id)`: bump level (cap at `def.maxLevel`); `sync()`; emit `WEAPONS_CHANGED`.
+- `refreshPersistent()`: `sync()` every weapon after a stat recompute (orb count, aura size).
 - `hasWeapon`, `getLevel`, `ownedCount`, `getOwned` per `IWeaponSystem`.
-- `update(time, delta)`: per owned weapon, accumulate a timer; when `>= cooldownMs[lvl-1] * stats.cooldownMult` fire it and reset. Persistent weapons (aura/orbit) update continuously instead.
+- `update(time, delta)`: `update(delta)` every owned weapon.
 
 ### Firing per `behavior` (use the per-level arrays; `lvl = level-1` index)
 
@@ -160,7 +168,7 @@ Effective values: `damage = def.damage[lvl] * stats.might` (roll crit per hit us
 - **spin** (greatsword): burst 360° cleave — damage everything within reach of the player at once; whirling-crescent + shock-ring fx.
 - **chain** (lightning): pick up to `count` RANDOM enemies near the player, then arc from each to the nearest not-yet-struck enemy within `def.chainRange * area`, up to `pierce` jumps. One shared struck-set per volley so bolts spread. Jagged additive Graphics bolts, no projectiles.
 - **boomerang**: `count` `TEXTURES.BOOMERANG` projectiles thrown along facing with `returnAccel` (see Projectile) — they decelerate, home back to the player, and may hit each enemy once per pass (out + back).
-- **mine**: on cooldown plant `count` mines at the player's feet (arm delay, concurrency cap, oldest fizzles). An armed mine explodes when an enemy enters its trigger radius: AoE damage + knockback, then a burning patch (`durationMs` life) ticks `BURN_DMG_FRAC` of the blast every `BURN_TICK_MS`. All managed inside WeaponSystem (no physics projectiles).
+- **mine**: on cooldown plant `count` mines at the player's feet (arm delay, concurrency cap, oldest fizzles). An armed mine explodes when an enemy enters its trigger radius: AoE damage + knockback, then a burning patch (`durationMs` life) ticks `BURN_DMG_FRAC` of the blast every `BURN_TICK_MS`. All managed inside `MineBehavior` (no physics projectiles).
 - **leech**: every `cooldownMs` tick, tether up to `count` nearest enemies within `LEECH_BASE_RANGE * area`; damage them and heal the player for `def.lifestealFrac` of the damage dealt. Blood-cord fx reuses `TEXTURES.LASH`.
 
 ### `src/entities/Projectile.ts` → `export class Projectile`

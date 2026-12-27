@@ -172,7 +172,7 @@ export type EnemyId =
   | 'boneLord'
   | 'demonKing';
 
-/** How a weapon behaves. WeaponSystem maps this tag to an implementation. */
+/** How a weapon behaves. systems/weapons/index.ts maps each tag to a class. */
 export type WeaponBehaviorKind =
   | 'projectile-nearest' // fires N projectiles at the nearest enemy/enemies
   | 'projectile-facing' // fires N projectiles in the player's facing direction
@@ -227,12 +227,12 @@ export interface WeaponDef {
   auraSlowMult?: number;
   /**
    * 'chain' only: max px an arc may jump between enemies (scaled by area).
-   * Defaults to 150 in WeaponSystem when omitted.
+   * Defaults to 150 (systems/weapons/chain.ts) when omitted.
    */
   chainRange?: number;
   /**
    * 'leech' only: fraction of damage DEALT restored to the player as HP.
-   * Defaults to 0.2 in WeaponSystem when omitted.
+   * Defaults to 0.2 (systems/weapons/leech.ts) when omitted.
    */
   lifestealFrac?: number;
   /** rarity weight for showing up in level-up rolls (higher = more common) */
