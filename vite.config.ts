@@ -16,14 +16,15 @@ function git(...args: string[]): string {
 /**
  * Identify the build by its commit: the commit hash needs no manual bumping, so
  * it always tells which source a deployment came from. `-dirty` marks a build
- * that includes uncommitted changes.
+ * that includes uncommitted changes. Like `git describe --dirty`, it ignores
+ * untracked files: one that matters is imported by a tracked file that changed.
  */
 function readBuildInfo(): BuildInfo {
   const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
     version: string;
   };
   const commit = git('rev-parse', '--short=7', 'HEAD') || 'unknown';
-  const dirty = git('status', '--porcelain') ? '-dirty' : '';
+  const dirty = git('status', '--porcelain', '--untracked-files=no') ? '-dirty' : '';
   return { version: pkg.version, commit: commit + dirty, date: git('log', '-1', '--format=%cs') };
 }
 
