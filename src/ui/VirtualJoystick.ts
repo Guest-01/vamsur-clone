@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SCENES } from '../types';
 import { COLORS, DEPTH } from '../config/balance';
+import { pointerInView } from '../gfx/viewport';
 import { MoveInput } from '../input/MoveInput';
 
 const RADIUS = 96; // joystick travel radius (design px)
@@ -65,8 +66,7 @@ export class VirtualJoystick {
     if (this.scene.scene.isPaused(SCENES.GAME)) return;
     this.active = true;
     this.pointerId = pointer.id;
-    this.baseX = pointer.x;
-    this.baseY = pointer.y;
+    ({ x: this.baseX, y: this.baseY } = pointerInView(this.scene, pointer));
     this.base.setPosition(this.baseX, this.baseY).setVisible(true);
     this.knob.setPosition(this.baseX, this.baseY).setVisible(true);
     MoveInput.clear();
@@ -74,8 +74,9 @@ export class VirtualJoystick {
 
   private onMove(pointer: Phaser.Input.Pointer): void {
     if (!this.active || pointer.id !== this.pointerId) return;
-    let dx = pointer.x - this.baseX;
-    let dy = pointer.y - this.baseY;
+    const at = pointerInView(this.scene, pointer);
+    let dx = at.x - this.baseX;
+    let dy = at.y - this.baseY;
     const len = Math.hypot(dx, dy);
     if (len > RADIUS) {
       const k = RADIUS / len;

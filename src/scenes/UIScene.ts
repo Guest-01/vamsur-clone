@@ -9,6 +9,7 @@ import type {
 } from '../types';
 import { TEXTURES, FRAMES } from '../config/assets';
 import { GAME, COLORS, DEPTH, DEFAULT_STATS, PLAYER } from '../config/balance';
+import { fitUiCamera, viewWidth } from '../gfx/viewport';
 import { getCharacter } from '../content/characters';
 import { LevelUpOverlay } from '../ui/LevelUpOverlay';
 import { PauseOverlay } from '../ui/PauseOverlay';
@@ -17,6 +18,7 @@ import { SettingsOverlay } from '../ui/SettingsOverlay';
 import type { PauseSummary } from '../ui/PauseOverlay';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { Sound } from '../audio/Sound';
+import { FONT_BODY, FONT_PIXEL, FONT_TITLE } from '../config/fonts';
 import { Music } from '../audio/Music';
 // Type-only import so we can type the GameScene reference for getHudSnapshot().
 import type { GameScene } from './GameScene';
@@ -136,6 +138,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   create(): void {
+    fitUiCamera(this);
     this.gameScene = this.scene.get(SCENES.GAME);
 
     // Pull the initial values from the GameScene so the HUD starts correct.
@@ -161,7 +164,7 @@ export class UIScene extends Phaser.Scene {
     // draws the vignette + drifting dust above the world but below the HUD.
     this.add
       .particles(0, 0, TEXTURES.PARTICLE, {
-        x: { min: 0, max: this.scale.width },
+        x: { min: 0, max: viewWidth(this) },
         y: { min: 0, max: GAME.HEIGHT },
         lifespan: 4200,
         speedX: { min: -8, max: 8 },
@@ -181,7 +184,7 @@ export class UIScene extends Phaser.Scene {
     this.vignette = this.add
       .image(0, 0, TEXTURES.VIGNETTE)
       .setOrigin(0, 0)
-      .setDisplaySize(this.scale.width, GAME.HEIGHT)
+      .setDisplaySize(viewWidth(this), GAME.HEIGHT)
       .setScrollFactor(0)
       // sits just above the dust, still well below the HUD/overlays.
       .setDepth(3);
@@ -245,22 +248,15 @@ export class UIScene extends Phaser.Scene {
   /* --------------------------------------------------------------- */
 
   /**
-   * Reposition the width-dependent HUD on resize/rotation. Skipped while any
-   * overlay is visible (re-laying out under a modal can desync / softlock it;
-   * the overlays re-centre themselves on their next show()).
+   * Reposition the width-dependent HUD on resize/rotation, and the pause panel
+   * if it is open (leaving the page to resize it pauses the game). The other
+   * overlays re-centre themselves on their next show().
    */
   private onResize(): void {
-    if (
-      this.levelUpOverlay.isVisible() ||
-      this.pauseOverlay.isVisible() ||
-      this.helpOverlay.isVisible() ||
-      this.settingsOverlay.isVisible() ||
-      this.victoryChoice
-    )
-      return;
+    if (this.pauseOverlay.isVisible()) this.pauseOverlay.show(this.buildPauseSummary());
 
-    const w = this.scale.width;
-    const h = this.scale.height;
+    const w = viewWidth(this);
+    const h = GAME.HEIGHT;
 
     // full-width XP bar (track + fill + highlight)
     this.xpBarWidth = w;
@@ -443,7 +439,7 @@ export class UIScene extends Phaser.Scene {
   private onRevived(p: { revivesLeft: number }): void {
     if (this.reviveFreeze) return;
     this.reviveFreeze = true;
-    const w = this.scale.width;
+    const w = viewWidth(this);
     const cy = GAME.HEIGHT / 2;
     const depth = HUD_DEPTH + 25;
 
@@ -461,10 +457,9 @@ export class UIScene extends Phaser.Scene {
     });
 
     // big "부활" pop (the player sits at screen centre — camera-followed)
-    const serif = 'Cinzel, "Noto Serif KR", serif';
     const title = this.add
       .text(w / 2, cy - 96, '부 활', {
-        fontFamily: serif,
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '84px',
         color: '#f0d896',
@@ -486,7 +481,7 @@ export class UIScene extends Phaser.Scene {
 
     const sub = this.add
       .text(w / 2, cy - 30, `남은 부활 ${p.revivesLeft}회`, {
-        fontFamily: serif,
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: '#d8c9a0',
@@ -530,7 +525,7 @@ export class UIScene extends Phaser.Scene {
   /** game -> UI: the 8:00 mark was survived; show the victory screen. */
   private onVictoryChoice(): void {
     if (this.victoryChoice) return; // already showing
-    const w = this.scale.width;
+    const w = viewWidth(this);
     const cy = GAME.HEIGHT / 2;
     const depth = HUD_DEPTH + 25; // above every HUD widget and overlay
 
@@ -547,11 +542,10 @@ export class UIScene extends Phaser.Scene {
         .setStrokeStyle(6, COLORS.GOLD)
     );
 
-    const serif = 'Cinzel, "Noto Serif KR", serif';
     c.add(
       this.add
         .text(w / 2, cy - 128, '승리!', {
-          fontFamily: serif,
+          fontFamily: FONT_TITLE,
           fontStyle: '700',
           fontSize: '72px',
           color: '#f0d896',
@@ -562,7 +556,7 @@ export class UIScene extends Phaser.Scene {
     c.add(
       this.add
         .text(w / 2, cy - 40, '영원한 밤을 견뎌냈다 — 승리는 확정되었다.', {
-          fontFamily: serif,
+          fontFamily: FONT_BODY,
           fontSize: '26px',
           color: '#e8e0d0',
         })
@@ -578,7 +572,7 @@ export class UIScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true });
       const txt = this.add
         .text(x, cy + 96, label, {
-          fontFamily: serif,
+          fontFamily: FONT_BODY,
           fontStyle: '700',
           fontSize: '30px',
           color: '#e8e0d0',
@@ -668,11 +662,11 @@ export class UIScene extends Phaser.Scene {
       this.chestCompass.setVisible(false);
       return;
     }
-    const cx = this.scale.width / 2;
+    const cx = viewWidth(this) / 2;
     const cy = GAME.HEIGHT / 2;
     const cos = Math.cos(p.angle);
     const sin = Math.sin(p.angle);
-    const maxX = this.scale.width / 2 - 96;
+    const maxX = viewWidth(this) / 2 - 96;
     const maxY = GAME.HEIGHT / 2 - 120;
     const r = Math.min(
       Math.abs(cos) > 1e-4 ? maxX / Math.abs(cos) : Number.POSITIVE_INFINITY,
@@ -726,7 +720,7 @@ export class UIScene extends Phaser.Scene {
   /** Full-width thin XP bar at the very top + a circular "Lv N" badge. */
   private buildXpBar(): void {
     const barH = 24;
-    const w = this.scale.width; // live full-screen width
+    const w = viewWidth(this); // live full-screen width
     this.xpBarWidth = w;
 
     // dark track
@@ -761,7 +755,7 @@ export class UIScene extends Phaser.Scene {
 
     const lvLabel = this.add
       .text(badgeX, badgeY - 16, 'LV', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+        fontFamily: FONT_PIXEL,
         fontSize: '16px',
         color: '#c9a24b',
       })
@@ -772,7 +766,7 @@ export class UIScene extends Phaser.Scene {
 
     this.levelBadgeText = this.add
       .text(badgeX, badgeY + 8, `${this.state.level}`, {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+        fontFamily: FONT_PIXEL,
         fontSize: '24px',
         color: '#f0d896',
       })
@@ -784,8 +778,8 @@ export class UIScene extends Phaser.Scene {
   /** Large mm:ss timer centred just below the XP bar, live score under it. */
   private buildTimer(): void {
     this.timerText = this.add
-      .text(this.scale.width / 2, 60, '00:00', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+      .text(viewWidth(this) / 2, 60, '00:00', {
+        fontFamily: FONT_PIXEL,
         fontSize: '40px',
         color: '#e8e0d0',
         stroke: '#000000',
@@ -796,8 +790,8 @@ export class UIScene extends Phaser.Scene {
       .setDepth(HUD_DEPTH + 2);
 
     this.scoreText = this.add
-      .text(this.scale.width / 2, 112, 'SCORE 0', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+      .text(viewWidth(this) / 2, 112, 'SCORE 0', {
+        fontFamily: FONT_PIXEL,
         fontSize: '20px',
         color: '#f0d896',
         stroke: '#000000',
@@ -855,7 +849,7 @@ export class UIScene extends Phaser.Scene {
     // "HP" label above the bar.
     this.add
       .text(barX, oy + 4, 'HP', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+        fontFamily: FONT_PIXEL,
         fontSize: '16px',
         color: '#e24b58',
       })
@@ -865,7 +859,7 @@ export class UIScene extends Phaser.Scene {
     // cur/max text centred over the bar.
     this.hpText = this.add
       .text(barX + this.hpBarMaxWidth / 2, barY + barH / 2, '100 / 100', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+        fontFamily: FONT_PIXEL,
         fontSize: '16px',
         color: '#ffffff',
         stroke: '#000000',
@@ -888,7 +882,7 @@ export class UIScene extends Phaser.Scene {
     const rightX = -32; // local: right edge of the group sits at container.x
 
     this.topRight = this.add
-      .container(this.scale.width, 0)
+      .container(viewWidth(this), 0)
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH);
 
@@ -918,7 +912,7 @@ export class UIScene extends Phaser.Scene {
 
     this.killsText = this.add
       .text(iconX + 36, topY + 32, '0', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+        fontFamily: FONT_PIXEL,
         fontSize: '24px',
         color: '#e8e0d0',
       })
@@ -933,7 +927,7 @@ export class UIScene extends Phaser.Scene {
 
     this.goldText = this.add
       .text(iconX + 36, topY + 80, '0', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+        fontFamily: FONT_PIXEL,
         fontSize: '24px',
         color: '#f0d896',
       })
@@ -951,7 +945,7 @@ export class UIScene extends Phaser.Scene {
 
   /** Red full-screen flash used on PLAYER_HIT. */
   private buildHitFlash(): void {
-    const w = this.scale.width;
+    const w = viewWidth(this);
     this.hitFlash = this.add
       .rectangle(w / 2, GAME.HEIGHT / 2, w, GAME.HEIGHT, COLORS.BLOOD, 1)
       .setScrollFactor(0)
@@ -961,7 +955,7 @@ export class UIScene extends Phaser.Scene {
 
   /** Banner texts + ambient tint used by the timed run events. */
   private buildEventLayer(): void {
-    const w = this.scale.width;
+    const w = viewWidth(this);
 
     // ambient full-screen tint while a timed event is active (above the
     // vignette at depth 3, below every HUD widget).
@@ -973,7 +967,7 @@ export class UIScene extends Phaser.Scene {
 
     this.eventBannerName = this.add
       .text(w / 2, 236, '', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '58px',
         color: '#f0d896',
@@ -987,7 +981,7 @@ export class UIScene extends Phaser.Scene {
 
     this.eventBannerDesc = this.add
       .text(w / 2, 292, '', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: '#d8c9a0',
@@ -1042,7 +1036,7 @@ export class UIScene extends Phaser.Scene {
   private buildPauseButton(): void {
     const size = PAUSE_BTN_SIZE;
     const c = this.add
-      .container(this.scale.width - PAUSE_BTN_MARGIN - size / 2, PAUSE_BTN_Y)
+      .container(viewWidth(this) - PAUSE_BTN_MARGIN - size / 2, PAUSE_BTN_Y)
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH + 8);
 
@@ -1093,7 +1087,7 @@ export class UIScene extends Phaser.Scene {
   private buildMuteButton(): void {
     const size = PAUSE_BTN_SIZE;
     const c = this.add
-      .container(this.scale.width - PAUSE_BTN_MARGIN - size / 2, MUTE_BTN_Y)
+      .container(viewWidth(this) - PAUSE_BTN_MARGIN - size / 2, MUTE_BTN_Y)
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH + 8);
 
@@ -1227,7 +1221,7 @@ export class UIScene extends Phaser.Scene {
 
       const lvl = this.add
         .text(slot / 2 - 6, slot / 2 - 6, maxed ? 'M' : `${level}`, {
-          fontFamily: '"Press Start 2P", Galmuri11, monospace',
+          fontFamily: FONT_PIXEL,
           fontSize: '16px',
           color: maxed ? '#f0d896' : '#e8e0d0',
           stroke: '#000000',

@@ -73,7 +73,7 @@ public/assets/sprites/     # Kenney Tiny Dungeon 스프라이트시트 (CC0)
 
 - 스프라이트: **Kenney — "Tiny Dungeon"** ([kenney.nl](https://kenney.nl)), **CC0 1.0** (퍼블릭 도메인). `public/assets/sprites/CREDITS-kenney-tiny-dungeon.txt` 참고.
 - 보석 · 파티클 · 오라 · 배경 · UI 아이콘 등은 런타임에 코드로 생성합니다.
-- 폰트: *Press Start 2P*, *Cinzel* (Google Fonts, OFL) — `@fontsource`로 번들.
+- 폰트: *Press Start 2P*, *Cinzel*, *Noto Serif KR*, *Noto Sans KR* (Google Fonts, OFL) — `@fontsource`로 번들.
 
 ## 고지 (Disclaimer)
 

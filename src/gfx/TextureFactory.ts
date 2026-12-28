@@ -6,7 +6,7 @@
  * on a raw <canvas> and registered with textures.addCanvas() for portability.
  */
 import Phaser from 'phaser';
-import { TEXTURES } from '../config/assets';
+import { POP_FONT_SIZE, TEXTURES } from '../config/assets';
 import { COLORS, GAME } from '../config/balance';
 
 function rgba(c: number, a: number): string {
@@ -72,14 +72,17 @@ export class TextureFactory {
    */
   private static popFont(scene: Phaser.Scene): void {
     const POP_CHARS = '0123456789+-!?%.ABCDEFGHIJKLMNOPQRSTUVWXYZ ';
-    const size = 10; // Press Start 2P is monospaced: glyph advance === font size
-    const pad = 2; // room for the outline
-    const cell = size + pad * 2;
+    // Drawn at 3 × the size used in the world, because the camera enlarges the
+    // world by 2 × the screen's pixel density.
+    const k = 3;
+    const cell = POP_FONT_SIZE * k;
+    const pad = 2 * k; // room for the outline
+    const size = cell - pad * 2; // Press Start 2P is monospaced: glyph advance === font size
     this.canvasTex(scene, TEXTURES.POP_FONT, cell * POP_CHARS.length, cell, (ctx) => {
       ctx.font = `${size}px "Press Start 2P", monospace`;
       ctx.textBaseline = 'top';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3 * k;
       ctx.strokeStyle = '#000000';
       ctx.fillStyle = '#ffffff';
       for (let i = 0; i < POP_CHARS.length; i++) {
@@ -87,6 +90,8 @@ export class TextureFactory {
         ctx.fillText(POP_CHARS[i], i * cell + pad, pad);
       }
     });
+
+    scene.textures.get(TEXTURES.POP_FONT).setFilter(Phaser.Textures.FilterMode.LINEAR);
 
     // Phaser's typings are off here: Parse returns the cache entry (not the inner
     // font data), and xAdvance is missing from the character type.

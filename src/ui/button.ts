@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { COLORS } from '../config/balance';
 import { Sound } from '../audio/Sound';
+import { FONT_BODY } from '../config/fonts';
 
 interface ButtonOptions {
   width?: number;
@@ -36,7 +37,7 @@ export function makeButton(
 
   const txt = scene.add
     .text(0, 0, label, {
-      fontFamily: 'Cinzel, "Noto Serif KR", serif',
+      fontFamily: FONT_BODY,
       fontStyle: '700',
       fontSize: `${fontSize}px`,
       color: '#e8e0d0',

@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { SHEET, TEXTURES } from '../config/assets';
 import { COLORS, GAME, SCORE } from '../config/balance';
+import { fitUiCamera, viewWidth } from '../gfx/viewport';
 import { SCENES, REGISTRY } from '../types';
+import { FONT_TITLE } from '../config/fonts';
 import { TextureFactory } from '../gfx/TextureFactory';
 
 /**
@@ -14,13 +16,14 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    const { width, height } = this.scale;
-    const cx = width / 2;
-    const cy = height / 2;
+    fitUiCamera(this);
+    const cx = viewWidth(this) / 2;
+    const cy = GAME.HEIGHT / 2;
 
     this.add.text(cx, cy - 40, '영원한 밤의 묘지', {
-      fontFamily: 'Cinzel, "Noto Serif KR", serif',
-      fontSize: '28px',
+      fontFamily: FONT_TITLE,
+      fontStyle: '700',
+      fontSize: '40px',
       color: '#c9a24b',
     }).setOrigin(0.5);
 

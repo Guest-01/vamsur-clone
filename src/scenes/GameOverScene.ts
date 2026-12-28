@@ -4,8 +4,10 @@ import { SCENES, REGISTRY } from '../types';
 import type { IconRef, OwnedWeaponView, OwnedItemView, RunSummary } from '../types';
 import { TEXTURES } from '../config/assets';
 import { COLORS, GAME, DEPTH, ENTITY_SCALE } from '../config/balance';
+import { fitUiCamera, restartOnResize, viewWidth } from '../gfx/viewport';
 import { formatTime } from './MenuScene';
 import { Sound } from '../audio/Sound';
+import { FONT_BODY, FONT_PIXEL, FONT_TITLE } from '../config/fonts';
 
 /** Convert a 0xRRGGBB number into a `#rrggbb` css string for canvas text. */
 function hex(c: number): string {
@@ -32,8 +34,6 @@ export class GameOverScene extends Phaser.Scene {
   private newBest = false;
   /** Whether this run set a new best score. */
   private newBestScore = false;
-  /** live width captured at build time; used to throttle resize restarts. */
-  private lastW = 0;
 
   constructor() {
     super(SCENES.GAME_OVER);
@@ -49,10 +49,10 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create(): void {
-    const W = this.scale.width; // live (landscape-responsive) width
+    fitUiCamera(this);
+    const W = viewWidth(this); // live (landscape-responsive) width
     const H = GAME.HEIGHT; // fixed design height (1080)
     const s = this.summary;
-    this.lastW = W;
 
     this.buildBackdrop(W, H);
 
@@ -72,22 +72,11 @@ export class GameOverScene extends Phaser.Scene {
 
     this.bindInput();
 
-    // Landscape-responsive: restart re-centers the results for the new width
-    // (rotation / resize). The best-time record was already persisted in init().
-    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
-    });
+    // Rotation / window resize: re-create the layout. Everything that must
+    // survive is persisted or kept in the registry by now.
+    restartOnResize(this);
 
     this.cameras.main.fadeIn(450, 0, 0, 0);
-  }
-
-  /** Restart to re-center for the new width (guarded against resize thrash). */
-  private onResize(): void {
-    if (Math.abs(this.scale.width - this.lastW) > 1) {
-      this.lastW = this.scale.width;
-      this.scene.restart();
-    }
   }
 
   /* --------------------------- backdrop --------------------------- */
@@ -119,7 +108,7 @@ export class GameOverScene extends Phaser.Scene {
 
     const headline = this.add
       .text(W / 2, top + 36, title, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '84px',
         color: hex(color),
@@ -158,7 +147,7 @@ export class GameOverScene extends Phaser.Scene {
     const subtitle = s.curse > 0 ? `${flavour}  ·  ☠ 저주 계약 ${s.curse}단계` : flavour;
     this.add
       .text(W / 2, top + 100, subtitle, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontSize: '26px',
         color: hex(s.curse > 0 ? 0xb794e0 : COLORS.PARCHMENT),
       })
@@ -176,7 +165,7 @@ export class GameOverScene extends Phaser.Scene {
     // Score — the run's ONE hero number.
     const scoreLabel = this.add
       .text(lx, H2 - 150, `SCORE ${s.score.toLocaleString()}${this.newBestScore ? ' ★' : ''}`, {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+        fontFamily: FONT_PIXEL,
         fontSize: '38px',
         color: hex(this.newBestScore ? COLORS.GOLD_LIGHT : COLORS.GOLD),
       })
@@ -199,7 +188,7 @@ export class GameOverScene extends Phaser.Scene {
     if (b.victoryPts > 0) detail += ` + 승리 ${b.victoryPts.toLocaleString()}`;
     this.add
       .text(lx, H2 - 104, detail, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '18px',
         color: hex(COLORS.TEXT_DIM),
@@ -209,7 +198,7 @@ export class GameOverScene extends Phaser.Scene {
     if (b.curseMult > 1) {
       this.add
         .text(lx, H2 - 76, `× ${b.curseMult.toFixed(2)} (저주 계약 보정)`, {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_BODY,
           fontStyle: '700',
           fontSize: '18px',
           color: '#b794e0',
@@ -221,8 +210,9 @@ export class GameOverScene extends Phaser.Scene {
     // Survival time.
     const timeLabel = this.add
       .text(lx, H2 - 22, `생존 ${formatTime(s.timeMs)}${this.newBest ? ' ★' : ''}`, {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '30px',
+        fontFamily: FONT_BODY,
+        fontStyle: '700',
+        fontSize: '34px',
         color: hex(this.newBest ? COLORS.GOLD_LIGHT : COLORS.BONE),
       })
       .setOrigin(0.5)
@@ -254,15 +244,16 @@ export class GameOverScene extends Phaser.Scene {
       const x = lx + (i - 1) * spread;
       this.add
         .text(x, H2 + 60, c.label, {
-          fontFamily: '"Press Start 2P", Galmuri11, monospace',
-          fontSize: '16px',
+          fontFamily: FONT_BODY,
+          fontStyle: '700',
+          fontSize: '20px',
           color: hex(COLORS.TEXT_DIM),
         })
         .setOrigin(0.5)
         .setDepth(DEPTH.POPTEXT);
       this.add
         .text(x, H2 + 100, c.value, {
-          fontFamily: '"Press Start 2P", Galmuri11, monospace',
+          fontFamily: FONT_PIXEL,
           fontSize: '28px',
           color: hex(c.color),
         })
@@ -279,7 +270,7 @@ export class GameOverScene extends Phaser.Scene {
 
     this.add
       .text(rx, H2 - 184, '획득한 장비', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '24px',
         color: hex(COLORS.TEXT_DIM),
@@ -316,8 +307,9 @@ export class GameOverScene extends Phaser.Scene {
       // level / max pip, on a small backing chip so it stays legible over any icon
       const pipText = this.add
         .text(0, 0, `${e.level}/${e.maxLevel}`, {
-          fontFamily: '"Press Start 2P", Galmuri11, monospace',
-          fontSize: '14px',
+          fontFamily: FONT_BODY,
+          fontStyle: '700',
+          fontSize: '18px',
           color: e.level >= e.maxLevel ? hex(COLORS.GOLD_LIGHT) : hex(COLORS.BONE),
         })
         .setOrigin(1, 1)
@@ -339,7 +331,7 @@ export class GameOverScene extends Phaser.Scene {
 
     this.add
       .text(rx, H2 + 64, '피해 기여', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '24px',
         color: hex(COLORS.TEXT_DIM),
@@ -368,8 +360,9 @@ export class GameOverScene extends Phaser.Scene {
 
       this.add
         .text(rx + 296, y, fmtDamage(d.total), {
-          fontFamily: '"Press Start 2P", Galmuri11, monospace',
-          fontSize: '14px',
+          fontFamily: FONT_BODY,
+          fontStyle: '700',
+          fontSize: '18px',
           color: hex(COLORS.BONE),
         })
         .setOrigin(1, 0.5)
@@ -425,7 +418,7 @@ export class GameOverScene extends Phaser.Scene {
 
     const txt = this.add
       .text(x, y, label, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '34px',
         color: hex(COLORS.BONE),

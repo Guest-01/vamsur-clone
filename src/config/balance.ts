@@ -5,17 +5,16 @@
 import type { PlayerStats } from '../types';
 
 /**
- * Internal render resolution (the backing-store size; FIT-scaled to the window).
- * This is the 2x "design space": the world camera renders at zoom 2 so the
- * field-of-view matches a 960x540 view, but everything is rasterised at full
- * 1080p sharpness instead of being upscaled from a 540p buffer.
+ * The design space that all layout coordinates refer to. Its height is fixed;
+ * WIDTH is the 16:9 reference, the live width follows the window (viewWidth).
+ * The canvas has the screen's own resolution instead; see gfx/viewport.ts.
  */
 export const GAME = {
   WIDTH: 1920,
   HEIGHT: 1080,
 } as const;
 
-/** World camera zoom — keeps the 960x540-equivalent field of view at 2x res. */
+/** World camera zoom within the design space (a 960x540-equivalent field of view). */
 export const CAMERA_ZOOM = 2;
 
 /** Global display scale applied to 16px sheet sprites (16 -> 32 world px). */

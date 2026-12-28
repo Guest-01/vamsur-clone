@@ -118,3 +118,6 @@ export const FRAMES = {
 } as const;
 
 export type FrameName = keyof typeof FRAMES;
+
+/** Line height of TEXTURES.POP_FONT text, in world px (glyphs incl. outline). */
+export const POP_FONT_SIZE = 14;

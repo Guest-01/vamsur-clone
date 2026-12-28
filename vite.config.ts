@@ -1,6 +1,8 @@
 /// <reference types="node" />
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import type { BuildInfo } from './src/config/buildInfo';
 
@@ -59,13 +61,50 @@ function woff2Only(): Plugin {
   };
 }
 
+/**
+ * All characters in the source, i.e. every one the game can display. The Korean
+ * fonts are split into ~120 files by character range; this tells which files are
+ * needed, so the game can load them before it draws the first text (main.ts).
+ */
+function sourceCharacters(): string[] {
+  const src = fileURLToPath(new URL('./src', import.meta.url));
+  const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts'));
+  return [...new Set(files.map((f) => readFileSync(join(src, f), 'utf8')).join(''))].sort();
+}
+
+/** Leave the Korean font files without any character of the game out of the build. */
+function usedFontFilesOnly(chars: string[]): Plugin {
+  const codes = chars.map((c) => c.codePointAt(0)!);
+  const isUsed = (face: string): boolean => {
+    const ranges = /unicode-range:\s*([^;}]+)/.exec(face)?.[1].split(',');
+    if (!ranges) return true;
+    return ranges.some((r) => {
+      const [from, to = from] = r.trim().slice(2).split('-').map((hex) => parseInt(hex, 16));
+      return codes.some((c) => c >= from && c <= to);
+    });
+  };
+  return {
+    name: 'used-font-files-only',
+    apply: 'build', // the dev server only fetches what is used anyway
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/@fontsource\/noto-.*-kr\/.*\.css/.test(id)) return;
+      return code.replace(/@font-face\s*{[^}]*}/g, (face) => (isUsed(face) ? face : ''));
+    },
+  };
+}
+
+const characters = sourceCharacters();
 const buildInfo = readBuildInfo();
 
 // Base './' keeps the built bundle portable (works from sub-paths / file://-ish hosting).
 // PNG/JSON game assets live in /public/assets and are served from the web root as-is.
 export default defineConfig({
-  plugins: [woff2Only(), versionJson(buildInfo)],
-  define: { __BUILD_INFO__: JSON.stringify(buildInfo) },
+  plugins: [woff2Only(), usedFontFilesOnly(characters), versionJson(buildInfo)],
+  define: {
+    __BUILD_INFO__: JSON.stringify(buildInfo),
+    __KOREAN_GLYPHS__: JSON.stringify(characters.filter((c) => c >= '가' && c <= '힣').join('')),
+  },
   base: './',
   server: {
     // localhost-only (no LAN exposure → only the `Local` URL is printed)

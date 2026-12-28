@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { GAME, COLORS, DEPTH } from '../config/balance';
+import { pointerInView, viewWidth } from '../gfx/viewport';
 import { Sound, type SoundBus } from '../audio/Sound';
+import { FONT_BODY, FONT_TITLE } from '../config/fonts';
 import { MetaState } from '../state/MetaState';
 import {
   applyProgress,
@@ -11,7 +13,6 @@ import {
 } from '../state/SaveFile';
 import { makeButton } from './button';
 
-const SERIF = 'Cinzel, "Noto Serif KR", serif';
 const PANEL_W = 1000;
 const TRACK_W = 460;
 /** Volume moves in 5% steps. */
@@ -103,14 +104,14 @@ export class SettingsOverlay {
     this.drag = this.drop = undefined; // a drag refers to the slider being replaced
     this.root.removeAll(true);
 
-    const cx = scene.scale.width / 2;
+    const cx = viewWidth(scene) / 2;
     const cy = GAME.HEIGHT / 2;
     const h = this.onImported ? 800 : 540;
     const top = cy - h / 2;
 
     this.root.add(
       scene.add
-        .rectangle(cx, cy, scene.scale.width, GAME.HEIGHT, 0x05040a, 0.86)
+        .rectangle(cx, cy, viewWidth(scene), GAME.HEIGHT, 0x05040a, 0.86)
         .setScrollFactor(0)
         .setInteractive() // swallow clicks meant for what is underneath
     );
@@ -185,7 +186,7 @@ export class SettingsOverlay {
   private text(x: number, y: number, str: string, size: number, color: string): void {
     this.root.add(
       this.scene.add
-        .text(x, y, str, { fontFamily: SERIF, fontStyle: '700', fontSize: `${size}px`, color })
+        .text(x, y, str, { fontFamily: size > 32 ? FONT_TITLE : FONT_BODY, fontStyle: '700', fontSize: `${size}px`, color })
         .setOrigin(0.5)
         .setScrollFactor(0)
     );
@@ -210,7 +211,7 @@ export class SettingsOverlay {
 
     const g = scene.add.graphics().setScrollFactor(0);
     const pct = scene.add
-      .text(cx + 400, y, '', { fontFamily: '"Press Start 2P", Galmuri11, monospace', fontSize: '22px', color: '#e8e0d0' })
+      .text(cx + 400, y, '', { fontFamily: FONT_BODY, fontStyle: '700', fontSize: '26px', color: '#e8e0d0' })
       .setOrigin(1, 0.5)
       .setScrollFactor(0);
     const draw = (): void => {
@@ -237,13 +238,13 @@ export class SettingsOverlay {
       this.drag = set;
       // music is audible while dragging; effects need a sample to judge by
       this.drop = bus === 'sfx' ? () => Sound.play('coin') : undefined;
-      set(p.x);
+      set(pointerInView(this.scene, p).x);
     });
     this.root.add([g, pct, zone]);
   }
 
   private onPointerMove(p: Phaser.Input.Pointer): void {
-    this.drag?.(p.x);
+    this.drag?.(pointerInView(this.scene, p).x);
   }
 
   private endDrag(): void {

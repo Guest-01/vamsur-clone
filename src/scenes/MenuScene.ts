@@ -11,6 +11,7 @@ import {
   DEFAULT_STATS,
   MAX_CURSE,
 } from '../config/balance';
+import { fitUiCamera, renderScale, restartOnResize, setTextResolution, viewWidth } from '../gfx/viewport';
 import { CHARACTERS } from '../content/characters';
 import { WEAPONS } from '../content/weapons';
 import { ENEMIES } from '../content/enemies';
@@ -20,6 +21,7 @@ import { MetaState } from '../state/MetaState';
 import { findNewBuild } from '../state/UpdateCheck';
 import { BUILD_LABEL, type BuildInfo } from '../config/buildInfo';
 import { Sound } from '../audio/Sound';
+import { FONT_BODY, FONT_TITLE } from '../config/fonts';
 import { Music } from '../audio/Music';
 
 /* ------------------------------------------------------------------ */
@@ -30,6 +32,9 @@ import { Music } from '../audio/Music';
 function hex(c: number): string {
   return '#' + c.toString(16).padStart(6, '0');
 }
+
+/** Dim enough for the picked card to stand out, bright enough to read (≥ 4.5:1). */
+const UNSELECTED_ALPHA = 0.6;
 
 /** A single idle enemy that lazily wanders across the menu backdrop. */
 interface Wanderer {
@@ -80,8 +85,6 @@ export class MenuScene extends Phaser.Scene {
   private curseLabel?: Phaser.GameObjects.Text;
   /** transient "this character is locked" hint shown on a blocked descend. */
   private lockHint?: Phaser.GameObjects.Text;
-  /** live width captured at build time; used to throttle resize restarts. */
-  private lastW = 0;
   /** a fade-out to game/shop is running; blocks all keyboard-driven actions. */
   private transitioning = false;
 
@@ -90,9 +93,9 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
-    const W = this.scale.width; // live (landscape-responsive) width
+    fitUiCamera(this);
+    const W = viewWidth(this); // live (landscape-responsive) width
     const H = GAME.HEIGHT; // fixed design height (1080)
-    this.lastW = W;
 
     // The scene instance is REUSED across restarts (returning from a run /
     // shop, resize). Reset the per-build collections, otherwise
@@ -140,24 +143,12 @@ export class MenuScene extends Phaser.Scene {
     // Ambient menu loop (procedural; keeps playing seamlessly into the shop).
     Music.play('menu');
 
-    // Landscape-responsive: rebuild the whole layout when the live width changes
-    // (device rotation / window resize). A restart is the simplest correct
-    // re-layout here; the selection persists via the registry.
-    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
-    });
+    // Rotation / window resize: re-create the layout. Everything that must
+    // survive is persisted or kept in the registry by now.
+    restartOnResize(this);
 
     // gentle fade-in for polish
     this.cameras.main.fadeIn(450, 7, 7, 12);
-  }
-
-  /** Restart to re-center for the new width (guarded against resize thrash). */
-  private onResize(): void {
-    if (Math.abs(this.scale.width - this.lastW) > 1) {
-      this.lastW = this.scale.width;
-      this.scene.restart();
-    }
   }
 
   /* --------------------------- backdrop --------------------------- */
@@ -243,7 +234,7 @@ export class MenuScene extends Phaser.Scene {
   private buildTitle(W: number): void {
     const title = this.add
       .text(W / 2, 116, '영원한 밤의 묘지', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '80px',
         color: hex(COLORS.GOLD_LIGHT),
@@ -265,7 +256,7 @@ export class MenuScene extends Phaser.Scene {
 
     this.add
       .text(W / 2, 192, 'Crypt of the Eternal Night — 끝없이 밀려드는 어둠 속에서 살아남아라', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontSize: '28px',
         color: hex(COLORS.PARCHMENT),
       })
@@ -312,7 +303,7 @@ export class MenuScene extends Phaser.Scene {
 
       const name = this.add
         .text(0, 72, char.name, {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_TITLE,
           fontStyle: '700',
           fontSize: '34px',
           color: hex(COLORS.BONE),
@@ -322,7 +313,7 @@ export class MenuScene extends Phaser.Scene {
       const hpStat = this.statLine(char);
       const role = this.add
         .text(0, 114, hpStat, {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_BODY,
           fontStyle: '700',
           fontSize: '26px',
           color: hex(COLORS.PARCHMENT),
@@ -345,7 +336,7 @@ export class MenuScene extends Phaser.Scene {
         const cost = MetaState.characterUnlockCost(char.id) ?? 0;
         const costTxt = this.add
           .text(0, 22, `${cost} 골드`, {
-            fontFamily: 'Cinzel, "Noto Serif KR", serif',
+            fontFamily: FONT_BODY,
             fontStyle: '700',
             fontSize: '24px',
             color: hex(COLORS.GOLD_LIGHT),
@@ -359,13 +350,13 @@ export class MenuScene extends Phaser.Scene {
       panel.on('pointerover', () => {
         if (this.selected !== i) {
           container.setScale(1.04);
-          container.setAlpha(0.8);
+          container.setAlpha(0.85);
         }
       });
       panel.on('pointerout', () => {
         if (this.selected !== i) {
           container.setScale(1);
-          container.setAlpha(0.45);
+          container.setAlpha(UNSELECTED_ALPHA);
         }
       });
       panel.on('pointerdown', () => {
@@ -426,7 +417,7 @@ export class MenuScene extends Phaser.Scene {
 
     this.detailName = this.add
       .text(left, top, '', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '44px',
         color: hex(COLORS.GOLD_LIGHT),
@@ -435,7 +426,7 @@ export class MenuScene extends Phaser.Scene {
 
     this.detailDesc = this.add
       .text(left, top + 64, '', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontSize: '26px',
         color: hex(COLORS.PARCHMENT),
         wordWrap: { width: pw - 96 },
@@ -444,7 +435,7 @@ export class MenuScene extends Phaser.Scene {
 
     this.detailBlurb = this.add
       .text(left, top + 124, '', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '24px',
         color: hex(COLORS.GOLD),
@@ -460,7 +451,7 @@ export class MenuScene extends Phaser.Scene {
       .setDepth(DEPTH.POPTEXT);
     this.detailWeapon = this.add
       .text(wx + 56, py - 30, '', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '24px',
         color: hex(COLORS.BONE),
@@ -471,7 +462,7 @@ export class MenuScene extends Phaser.Scene {
 
     this.detailStats = this.add
       .text(wx + 56, py + 14, '', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontSize: '22px',
         color: hex(COLORS.PARCHMENT),
         align: 'left',
@@ -493,7 +484,7 @@ export class MenuScene extends Phaser.Scene {
     const bestStr = best > 0 ? `🏆 최고 생존 ${formatTime(best)}` : '🏆 기록 없음';
     this.add
       .text(W - 40, INFO_ROW, bestStr, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: hex(COLORS.GOLD),
@@ -506,7 +497,7 @@ export class MenuScene extends Phaser.Scene {
     if (bestScore > 0) {
       this.add
         .text(W - 40, INFO_ROW + 36, `✦ 최고 점수 ${bestScore.toLocaleString()}`, {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_BODY,
           fontStyle: '700',
           fontSize: '26px',
           color: hex(COLORS.GOLD),
@@ -521,7 +512,7 @@ export class MenuScene extends Phaser.Scene {
     // "Descend" prompt — pulsing call to action
     const descend = this.add
       .text(W / 2, 940, '◆  ENTER / 클릭하여 강림  ◆', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '40px',
         color: hex(COLORS.BONE),
@@ -544,7 +535,7 @@ export class MenuScene extends Phaser.Scene {
     // controls hint
     this.add
       .text(W / 2, 1012, 'WASD / 방향키 이동   •   자동 공격   •   ESC 일시정지   •   ← → 캐릭터 선택', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontSize: '24px',
         color: hex(COLORS.PARCHMENT),
       })
@@ -554,7 +545,7 @@ export class MenuScene extends Phaser.Scene {
     // guide / how-to-play button (also opens with the H key)
     const guide = this.add
       .text(W - 40, BUTTON_ROW, '? 가이드  (H)', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: hex(COLORS.PARCHMENT),
@@ -572,7 +563,7 @@ export class MenuScene extends Phaser.Scene {
     // settings button (also opens with the O key)
     const settings = this.add
       .text(guide.x - guide.width - BUTTON_GAP, BUTTON_ROW, '⚙ 설정  (O)', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: hex(COLORS.PARCHMENT),
@@ -588,7 +579,7 @@ export class MenuScene extends Phaser.Scene {
     // Sound.onChanged either way). Leftmost, as its width changes with the label.
     const mute = this.add
       .text(settings.x - settings.width - BUTTON_GAP, BUTTON_ROW, '', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: hex(COLORS.PARCHMENT),
@@ -610,7 +601,7 @@ export class MenuScene extends Phaser.Scene {
     // shop button (top-left, mirrors the guide button; also opens with B)
     const shop = this.add
       .text(40, BUTTON_ROW, '⚒ 상점  (B)', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: hex(COLORS.PARCHMENT),
@@ -629,7 +620,7 @@ export class MenuScene extends Phaser.Scene {
       .setDepth(DEPTH.POPTEXT);
     this.add
       .text(84, INFO_ROW, `${MetaState.gold}`, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '28px',
         color: hex(COLORS.GOLD_LIGHT),
@@ -640,35 +631,34 @@ export class MenuScene extends Phaser.Scene {
     // unofficial fan-project disclaimer (bottom-left)
     this.add
       .text(16, H - 12, 'Vampire Survivors에서 영감받은 비공식·비영리 팬 프로젝트 (poncle과 무관)', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontSize: '16px',
         color: hex(COLORS.TEXT_DIM),
       })
       .setOrigin(0, 1)
-      .setDepth(DEPTH.POPTEXT)
-      .setAlpha(0.65);
+      .setDepth(DEPTH.POPTEXT);
 
     // CC0 credit
     this.add
       .text(W - 16, H - 12, 'Art: Kenney — CC0', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '16px',
+        fontFamily: FONT_BODY,
+        fontStyle: '700',
+        fontSize: '18px',
         color: hex(COLORS.TEXT_DIM),
       })
       .setOrigin(1, 1)
-      .setDepth(DEPTH.POPTEXT)
-      .setAlpha(0.7);
+      .setDepth(DEPTH.POPTEXT);
 
     // which build this is (bottom-right, above the credit)
     this.add
       .text(W - 16, H - 38, BUILD_LABEL, {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '14px',
+        fontFamily: FONT_BODY,
+        fontStyle: '700',
+        fontSize: '18px',
         color: hex(COLORS.TEXT_DIM),
       })
       .setOrigin(1, 1)
-      .setDepth(DEPTH.POPTEXT)
-      .setAlpha(0.7);
+      .setDepth(DEPTH.POPTEXT);
   }
 
   /** Offer a reload when a different build has been deployed meanwhile. */
@@ -683,8 +673,8 @@ export class MenuScene extends Phaser.Scene {
 
   private showUpdateNotice(build: BuildInfo): void {
     const notice = this.add
-      .text(this.scale.width / 2, 36, `⟳ 새 버전(${build.commit})이 배포되었습니다 — 눌러서 새로고침`, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+      .text(viewWidth(this) / 2, 36, `⟳ 새 버전(${build.commit})이 배포되었습니다 — 눌러서 새로고침`, {
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: hex(COLORS.GOLD_LIGHT),
@@ -709,7 +699,7 @@ export class MenuScene extends Phaser.Scene {
     // 26px it collided with arrows only ±360 apart.
     this.curseLabel = this.add
       .text(W / 2, y, this.curseText(), {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '24px',
         color: hex(this.curse > 0 ? COLORS.BLOOD_LIGHT : COLORS.PARCHMENT),
@@ -806,8 +796,8 @@ export class MenuScene extends Phaser.Scene {
   private showPendingNotice(): void {
     if (!this.pendingNotice) return;
     const notice = this.add
-      .text(this.scale.width / 2, 572, this.pendingNotice, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+      .text(viewWidth(this) / 2, 572, this.pendingNotice, {
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '28px',
         color: hex(COLORS.GOLD_LIGHT),
@@ -848,12 +838,14 @@ export class MenuScene extends Phaser.Scene {
       const on = i === this.selected;
       this.cardFrames[i].setVisible(on);
       // dim the unselected cards so the picked one clearly stands out
-      card.setAlpha(on ? 1 : 0.45);
+      card.setAlpha(on ? 1 : UNSELECTED_ALPHA);
       this.tweens.add({
         targets: card,
         scale: on ? 1.14 : 1,
         duration: 160,
         ease: 'Back.out',
+        // enlarged text is only sharp when drawn at that size
+        onComplete: () => setTextResolution(card.list, renderScale(this) * card.scaleX),
       });
     });
 
@@ -946,8 +938,8 @@ export class MenuScene extends Phaser.Scene {
   private flashLockedHint(): void {
     this.lockHint?.destroy();
     this.lockHint = this.add
-      .text(this.scale.width / 2, 900, '🔒 상점에서 해금하세요', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+      .text(viewWidth(this) / 2, 900, '🔒 상점에서 해금하세요', {
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '30px',
         color: hex(COLORS.BLOOD_LIGHT),
@@ -1002,7 +994,7 @@ export class MenuScene extends Phaser.Scene {
     this.bg.tilePositionY += delta * 0.012;
 
     const dt = delta / 1000;
-    const W = this.scale.width;
+    const W = viewWidth(this);
     const H = GAME.HEIGHT;
     for (const w of this.wanderers) {
       const s = w.spr;

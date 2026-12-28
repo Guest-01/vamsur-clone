@@ -4,11 +4,13 @@ import { SCENES } from '../types';
 import type { CharacterId, ConsumableDef, IconRef, WeaponId } from '../types';
 import { TEXTURES } from '../config/assets';
 import { COLORS, GAME, DEPTH, ENTITY_SCALE, RARITY } from '../config/balance';
+import { fitUiCamera, restartOnResize, viewWidth } from '../gfx/viewport';
 import { POWERUPS, CONSUMABLES } from '../content/powerups';
 import { CHARACTERS } from '../content/characters';
 import { WEAPONS } from '../content/weapons';
 import { MetaState } from '../state/MetaState';
 import { Sound } from '../audio/Sound';
+import { FONT_BODY, FONT_TITLE } from '../config/fonts';
 import { Music } from '../audio/Music';
 
 /** Convert a 0xRRGGBB number into a `#rrggbb` css string for canvas text. */
@@ -37,18 +39,16 @@ export class ShopScene extends Phaser.Scene {
   private content!: Phaser.GameObjects.Container;
   /** Live banked-gold amount label (top-right). */
   private goldText!: Phaser.GameObjects.Text;
-  /** live width captured at build time; used to throttle resize restarts. */
-  private lastW = 0;
 
   constructor() {
     super(SCENES.SHOP);
   }
 
   create(): void {
+    fitUiCamera(this);
     MetaState.load();
-    const W = this.scale.width; // live (landscape-responsive) width
+    const W = viewWidth(this); // live (landscape-responsive) width
     const H = GAME.HEIGHT; // fixed design height (1080)
-    this.lastW = W;
 
     this.buildBackdrop(W, H);
     this.buildTitle(W);
@@ -67,22 +67,11 @@ export class ShopScene extends Phaser.Scene {
     // Same ambient loop as the menu (no-op if it is already playing).
     Music.play('menu');
 
-    // Landscape-responsive: a restart re-centers the whole shop for the new
-    // width (rotation / resize); purchases already persist in MetaState.
-    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
-    });
+    // Rotation / window resize: re-create the layout. Everything that must
+    // survive is persisted or kept in the registry by now.
+    restartOnResize(this);
 
     this.cameras.main.fadeIn(350, 7, 7, 12);
-  }
-
-  /** Restart to re-center for the new width (guarded against resize thrash). */
-  private onResize(): void {
-    if (Math.abs(this.scale.width - this.lastW) > 1) {
-      this.lastW = this.scale.width;
-      this.scene.restart();
-    }
   }
 
   /* --------------------------- backdrop --------------------------- */
@@ -113,7 +102,7 @@ export class ShopScene extends Phaser.Scene {
   private buildTitle(W: number): void {
     this.add
       .text(W / 2, 72, '상점', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '60px',
         color: hex(COLORS.GOLD_LIGHT),
@@ -125,7 +114,7 @@ export class ShopScene extends Phaser.Scene {
 
     this.add
       .text(W / 2, 124, '쌓아둔 골드로 영구 강화를 구입하고 새 영웅·무기를 해금하라', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontSize: '22px',
         color: hex(COLORS.PARCHMENT),
       })
@@ -146,7 +135,7 @@ export class ShopScene extends Phaser.Scene {
 
     this.goldText = this.add
       .text(W - 154, 72, '0', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '36px',
         color: hex(COLORS.GOLD_LIGHT),
@@ -192,7 +181,7 @@ export class ShopScene extends Phaser.Scene {
   /** Destroy and redraw the power-up grid + unlock list. */
   private rebuild(): void {
     this.content.removeAll(true);
-    const W = this.scale.width;
+    const W = viewWidth(this);
 
     this.sectionHeader(W, '강화  (POWER-UPS)', 158);
     this.buildRefundAllButton(W, 158);
@@ -210,7 +199,7 @@ export class ShopScene extends Phaser.Scene {
     const left = 56;
     const header = this.add
       .text(left, y, label, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '32px',
         color: hex(COLORS.GOLD),
@@ -229,7 +218,7 @@ export class ShopScene extends Phaser.Scene {
     if (hint) {
       const h = this.add
         .text(W - left, y + 2, hint, {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_BODY,
           fontSize: '18px',
           color: hex(COLORS.TEXT_DIM),
         })
@@ -313,7 +302,7 @@ export class ShopScene extends Phaser.Scene {
     // --- row 1: name (left) + cost / MAX (right) ---
     const name = this.add
       .text(textLeft, cy - 44, def.name, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '22px',
         color: hex(maxed ? COLORS.GOLD_LIGHT : COLORS.BONE),
@@ -326,7 +315,7 @@ export class ShopScene extends Phaser.Scene {
     if (maxed) {
       const max = this.add
         .text(rightEdge, cy - 44, 'MAX', {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_BODY,
           fontStyle: '700',
           fontSize: '24px',
           color: hex(COLORS.GOLD_LIGHT),
@@ -338,7 +327,7 @@ export class ShopScene extends Phaser.Scene {
     } else {
       const costTxt = this.add
         .text(rightEdge, cy - 44, `${cost}`, {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_BODY,
           fontStyle: '700',
           fontSize: '24px',
           color: hex(affordable ? COLORS.GOLD_LIGHT : COLORS.BLOOD_LIGHT),
@@ -358,8 +347,8 @@ export class ShopScene extends Phaser.Scene {
     // --- row 2: short effect description (full width) ---
     const desc = this.add
       .text(textLeft, cy - 24, def.description, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
-        fontSize: '16px',
+        fontFamily: FONT_BODY,
+        fontSize: '18px',
         color: hex(COLORS.PARCHMENT),
         wordWrap: { width: cellW - 110 },
       })
@@ -376,8 +365,8 @@ export class ShopScene extends Phaser.Scene {
     const btnX = cx + cellW / 2 - 40;
     const lvl = this.add
       .text(btnX - 28, rowY, `Lv ${level}/${def.maxLevel}`, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
-        fontSize: '17px',
+        fontFamily: FONT_BODY,
+        fontSize: '18px',
         color: hex(COLORS.PARCHMENT),
       })
       .setOrigin(1, 0.5)
@@ -416,7 +405,7 @@ export class ShopScene extends Phaser.Scene {
 
     const minus = this.add
       .text(x, y - 1, '−', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '24px',
         color: hex(COLORS.BLOOD_LIGHT),
@@ -496,7 +485,7 @@ export class ShopScene extends Phaser.Scene {
 
     const hint = this.add
       .text(right - w - 24, y + 2, '셀 클릭 = 구매   ·   − = 1레벨 환불 (전액)', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontSize: '18px',
         color: hex(COLORS.TEXT_DIM),
       })
@@ -517,7 +506,7 @@ export class ShopScene extends Phaser.Scene {
 
     const label = this.add
       .text(bx, y, '전체 환불', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '20px',
         color: hex(COLORS.BLOOD_LIGHT),
@@ -597,7 +586,7 @@ export class ShopScene extends Phaser.Scene {
     // "1회성" badge pinned to the cell's top-right corner.
     const badgeText = this.add
       .text(cx + cellW / 2 - 14, cy - cellH / 2 + 16, '1회성', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '15px',
         color: '#0a0a12',
@@ -633,7 +622,7 @@ export class ShopScene extends Phaser.Scene {
     // --- row 1: name ---
     const name = this.add
       .text(textLeft, cy - 44, def.name, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '22px',
         color: hex(held ? COLORS.GOLD_LIGHT : accentHot),
@@ -646,8 +635,8 @@ export class ShopScene extends Phaser.Scene {
     // --- row 2: effect / state description ---
     const desc = this.add
       .text(textLeft, cy - 24, held ? '준비됨 · 다음 런에 자동 사용' : def.description, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
-        fontSize: '16px',
+        fontFamily: FONT_BODY,
+        fontSize: '18px',
         color: hex(COLORS.PARCHMENT),
         wordWrap: { width: cellW - 110 },
       })
@@ -661,7 +650,7 @@ export class ShopScene extends Phaser.Scene {
     if (held) {
       const ready = this.add
         .text(rightEdge, cy + 42, '✦ 준비됨', {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_BODY,
           fontStyle: '700',
           fontSize: '22px',
           color: hex(COLORS.GOLD_LIGHT),
@@ -673,7 +662,7 @@ export class ShopScene extends Phaser.Scene {
     } else {
       const costTxt = this.add
         .text(rightEdge, cy + 42, `${def.cost}`, {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_BODY,
           fontStyle: '700',
           fontSize: '24px',
           color: hex(affordable ? COLORS.GOLD_LIGHT : COLORS.BLOOD_LIGHT),
@@ -740,7 +729,7 @@ export class ShopScene extends Phaser.Scene {
     if (entries.length === 0) {
       const note = this.add
         .text(W / 2, headerY + 120, '✦  모두 해금됨  ✦', {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_BODY,
           fontStyle: '700',
           fontSize: '30px',
           color: hex(COLORS.GOLD),
@@ -801,7 +790,7 @@ export class ShopScene extends Phaser.Scene {
     const textLeft = cx - cellW / 2 + 82;
     const name = this.add
       .text(textLeft, cy - 16, e.name, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '21px',
         color: hex(COLORS.BONE),
@@ -812,7 +801,7 @@ export class ShopScene extends Phaser.Scene {
 
     const cost = this.add
       .text(textLeft, cy + 17, `🔒 ${e.cost}`, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '20px',
         color: hex(affordable ? COLORS.GOLD_LIGHT : COLORS.BLOOD_LIGHT),
@@ -864,7 +853,7 @@ export class ShopScene extends Phaser.Scene {
 
     const txt = this.add
       .text(0, 0, '뒤로  (ESC)', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: hex(COLORS.BONE),

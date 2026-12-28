@@ -3,7 +3,9 @@ import { EVENTS } from '../types';
 import type { UpgradeOption, IconRef } from '../types';
 import { TEXTURES } from '../config/assets';
 import { COLORS, GAME, DEPTH } from '../config/balance';
+import { viewWidth } from '../gfx/viewport';
 import { Sound } from '../audio/Sound';
+import { FONT_BODY, FONT_TITLE } from '../config/fonts';
 
 /**
  * Level-up choice overlay built inside the (never-paused) UIScene. The GameScene
@@ -50,21 +52,21 @@ export class LevelUpOverlay {
 
     // Landscape-responsive: horizontal layout uses the LIVE width; relayout()
     // re-centres for the current width on every show(). Height is fixed (1080).
-    const cx = scene.scale.width / 2;
+    const cx = viewWidth(scene) / 2;
 
     this.root = scene.add.container(0, 0);
     this.root.setScrollFactor(0).setDepth(DEPTH.POPTEXT + 30).setVisible(false);
 
     // Full-screen dim with a faint golden centre (set via a 2-layer overlay).
     this.dim = scene.add
-      .rectangle(cx, GAME.HEIGHT / 2, scene.scale.width, GAME.HEIGHT, 0x05040a, 0.78)
+      .rectangle(cx, GAME.HEIGHT / 2, viewWidth(scene), GAME.HEIGHT, 0x05040a, 0.78)
       .setScrollFactor(0);
     this.root.add(this.dim);
 
     // Golden vignette pulse layer (multiplicative-feel via additive blend).
     this.glow = scene.add
       .image(cx, GAME.HEIGHT / 2, TEXTURES.VIGNETTE)
-      .setDisplaySize(scene.scale.width, GAME.HEIGHT)
+      .setDisplaySize(viewWidth(scene), GAME.HEIGHT)
       .setTint(COLORS.GOLD)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setAlpha(0.12)
@@ -74,7 +76,7 @@ export class LevelUpOverlay {
     // "LEVEL UP!" gothic banner.
     this.banner = scene.add
       .text(cx, 140, 'LEVEL UP!', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '88px',
         color: '#f0d896',
@@ -87,8 +89,9 @@ export class LevelUpOverlay {
 
     this.bannerSub = scene.add
       .text(cx, 220, '', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '22px',
+        fontFamily: FONT_BODY,
+        fontStyle: '700',
+        fontSize: '28px',
         color: '#c9a24b',
       })
       .setOrigin(0.5)
@@ -97,8 +100,9 @@ export class LevelUpOverlay {
 
     this.hint = scene.add
       .text(cx, GAME.HEIGHT - 52, '1 / 2 / 3  ·  ←  →  ·  ENTER', {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '16px',
+        fontFamily: FONT_BODY,
+        fontStyle: '700',
+        fontSize: '22px',
         color: '#9a8f78',
       })
       .setOrigin(0.5)
@@ -111,7 +115,7 @@ export class LevelUpOverlay {
     this.rerollBg = scene.add.graphics();
     this.rerollLabel = scene.add
       .text(0, 0, '', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: '#f0d896',
@@ -195,7 +199,7 @@ export class LevelUpOverlay {
    * that happened while the overlay was hidden is reflected next time it opens.
    */
   private relayout(): void {
-    const w = this.scene.scale.width;
+    const w = viewWidth(this.scene);
     const cx = w / 2;
     this.dim.setPosition(cx, GAME.HEIGHT / 2).setSize(w, GAME.HEIGHT);
     this.glow.setPosition(cx, GAME.HEIGHT / 2).setDisplaySize(w, GAME.HEIGHT);
@@ -254,7 +258,7 @@ export class LevelUpOverlay {
     const cardH = 600;
     const gap = 52;
     const totalW = n * cardW + (n - 1) * gap;
-    const startX = this.scene.scale.width / 2 - totalW / 2 + cardW / 2;
+    const startX = viewWidth(this.scene) / 2 - totalW / 2 + cardW / 2;
     const baseY = GAME.HEIGHT / 2 + 36;
 
     for (let i = 0; i < n; i++) {
@@ -291,8 +295,9 @@ export class LevelUpOverlay {
     // tag pill (NEW / Lv N) top-right.
     const tagText = scene.add
       .text(w / 2 - 28, -h / 2 + 44, opt.tag, {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '16px',
+        fontFamily: FONT_BODY,
+        fontStyle: '700',
+        fontSize: '20px',
         color: '#0a0a12',
       })
       .setOrigin(1, 0.5);
@@ -322,7 +327,7 @@ export class LevelUpOverlay {
     // name (Cinzel heading).
     const name = scene.add
       .text(0, iconBoxY + 104, opt.name, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '36px',
         color: '#e8e0d0',
@@ -336,8 +341,9 @@ export class LevelUpOverlay {
     const typeLabel = opt.isWeapon ? '무기' : '아이템';
     const sub = scene.add
       .text(0, iconBoxY + 168, typeLabel, {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '16px',
+        fontFamily: FONT_BODY,
+        fontStyle: '700',
+        fontSize: '20px',
         color: '#9a8f78',
       })
       .setOrigin(0.5, 0);
@@ -346,7 +352,7 @@ export class LevelUpOverlay {
     // description.
     const desc = scene.add
       .text(0, iconBoxY + 208, opt.description, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontSize: '26px',
         color: '#c9bfa8',
         align: 'center',

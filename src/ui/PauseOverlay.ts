@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import type { OwnedWeaponView, OwnedItemView, IconRef, PlayerStats } from '../types';
 import { GAME, COLORS, DEPTH, DEFAULT_STATS } from '../config/balance';
+import { viewWidth } from '../gfx/viewport';
 import { BUILD_LABEL } from '../config/buildInfo';
 import { Sound } from '../audio/Sound';
+import { FONT_BODY, FONT_PIXEL, FONT_TITLE } from '../config/fonts';
 import { makeButton } from './button';
 
 /** Snapshot of the current run state used to render the pause summary. */
@@ -113,7 +115,7 @@ export class PauseOverlay {
     // "PAUSED" heading
     this.title = scene.add
       .text(cx, cy - panelH / 2 + 88, 'PAUSED', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '80px',
         color: '#e8e0d0',
@@ -127,8 +129,9 @@ export class PauseOverlay {
     // which build this is, just below the panel
     this.buildLabel = scene.add
       .text(cx, cy + panelH / 2 + 40, BUILD_LABEL, {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '16px',
+        fontFamily: FONT_BODY,
+        fontStyle: '700',
+        fontSize: '18px',
         color: '#9a8f78',
       })
       .setOrigin(0.5)
@@ -161,7 +164,7 @@ export class PauseOverlay {
    * its object x by (liveCx - GAME.WIDTH/2) re-centres it without a redraw.
    */
   private relayout(): void {
-    const w = this.scene.scale.width;
+    const w = viewWidth(this.scene);
     const cx = w / 2;
     this.dim.setPosition(cx, GAME.HEIGHT / 2).setSize(w, GAME.HEIGHT);
     this.panel.x = cx - GAME.WIDTH / 2;
@@ -236,7 +239,7 @@ export class PauseOverlay {
   private rebuildBody(s: PauseSummary): void {
     if (this.body) this.body.destroy();
     const scene = this.scene;
-    const cx = scene.scale.width / 2; // live width: keep the body centred
+    const cx = viewWidth(scene) / 2; // live width: keep the body centred
     const cy = GAME.HEIGHT / 2;
     const body = scene.add.container(0, 0).setScrollFactor(0);
     this.body = body;
@@ -253,7 +256,7 @@ export class PauseOverlay {
     const statLine = `시간 ${mmss}   레벨 ${s.level}   처치 ${s.kills}   골드 ${s.gold}   점수 ${s.score.toLocaleString()}`;
     const stats = scene.add
       .text(leftCx, statsY, statLine, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '26px',
         color: '#c9a24b',
@@ -264,8 +267,9 @@ export class PauseOverlay {
 
     const hpLine = scene.add
       .text(leftCx, statsY + 38, `HP  ${Math.ceil(s.hp)} / ${Math.round(s.maxHp)}`, {
-        fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '20px',
+        fontFamily: FONT_BODY,
+        fontStyle: '700',
+        fontSize: '26px',
         color: '#e24b58',
       })
       .setOrigin(0.5)
@@ -273,18 +277,18 @@ export class PauseOverlay {
     body.add(hpLine);
 
     // --- weapons row ---
-    const wLabelY = cy - 104;
+    const wLabelY = cy - 112;
     body.add(this.sectionLabel(left, wLabelY, '무기'));
-    this.iconRow(body, left, wLabelY + 52, s.weapons);
+    this.iconRow(body, left, wLabelY + 64, s.weapons);
 
     // --- items row ---
-    const iLabelY = cy + 12;
+    const iLabelY = cy + 24;
     body.add(this.sectionLabel(left, iLabelY, '아이템'));
     if (s.items.length === 0) {
       body.add(
         scene.add
           .text(left, iLabelY + 52, '없음', {
-            fontFamily: 'Cinzel, "Noto Serif KR", serif',
+            fontFamily: FONT_BODY,
             fontSize: '28px',
             color: '#9a8f78',
           })
@@ -292,7 +296,7 @@ export class PauseOverlay {
           .setScrollFactor(0)
       );
     } else {
-      this.iconRow(body, left, iLabelY + 52, s.items);
+      this.iconRow(body, left, iLabelY + 64, s.items);
     }
 
     // --- full player stat grid (right half) ---
@@ -322,7 +326,7 @@ export class PauseOverlay {
       parent.add(
         this.scene.add
           .text(colX, y, label, {
-            fontFamily: 'Cinzel, "Noto Serif KR", serif',
+            fontFamily: FONT_BODY,
             fontStyle: '700',
             fontSize: '22px',
             color: '#d8c9a0',
@@ -337,8 +341,9 @@ export class PauseOverlay {
       parent.add(
         this.scene.add
           .text(colX + colW - 36, y, fmt(v), {
-            fontFamily: '"Press Start 2P", Galmuri11, monospace',
-            fontSize: '18px',
+            fontFamily: FONT_BODY,
+            fontStyle: '700',
+            fontSize: '22px',
             color: changed ? '#f0d896' : '#9a8f78',
           })
           .setOrigin(1, 0.5)
@@ -350,7 +355,7 @@ export class PauseOverlay {
   private sectionLabel(x: number, y: number, text: string): Phaser.GameObjects.Text {
     return this.scene.add
       .text(x, y, text, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '32px',
         color: '#d8c9a0',
@@ -389,7 +394,7 @@ export class PauseOverlay {
       const lvlLabel = maxed ? 'MAX' : `${v.level}`;
       const lvl = this.scene.add
         .text(0, 0, lvlLabel, {
-          fontFamily: '"Press Start 2P", Galmuri11, monospace',
+          fontFamily: FONT_PIXEL,
           fontSize: maxed ? '15px' : '18px',
           color: maxed ? '#f0d896' : '#e8e0d0',
         })

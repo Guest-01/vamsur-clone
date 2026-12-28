@@ -19,7 +19,7 @@ import {
   type EnemySprite,
   type WeaponId,
 } from '../types';
-import { TEXTURES } from '../config/assets';
+import { POP_FONT_SIZE, TEXTURES } from '../config/assets';
 import {
   GAME,
   DEPTH,
@@ -33,6 +33,7 @@ import {
   curseMults,
   xpForLevel,
 } from '../config/balance';
+import { fitWorldCamera, renderScale } from '../gfx/viewport';
 import { createBaseStats, recomputeStats } from '../systems/stats';
 import { getCharacter } from '../content/characters';
 import { WEAPONS } from '../content/weapons';
@@ -160,10 +161,9 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const cam = this.cameras.main;
-    // Render the world at 2x zoom. Combined with the 1920x1080 backing store
-    // this keeps the original 960x540-equivalent field of view but at full
-    // sharpness (no upscaling from a small buffer).
-    cam.setZoom(CAMERA_ZOOM);
+    // Render the world at 2x zoom of the 1080-high design space, i.e. with a
+    // 960x540-equivalent field of view, at the canvas' full pixel density.
+    fitWorldCamera(this, CAMERA_ZOOM);
 
     // 1) World: infinite floor. A WORLD-SPACE TileSprite sized to the camera's
     //    (zoom-aware) worldView and re-anchored each frame so it reads as an
@@ -683,7 +683,9 @@ export class GameScene extends Phaser.Scene {
 
     this.shakeUntil = now + d;
     this.shakeIntensity = i;
-    this.cameras.main.shake(d, i, true); // force: a stronger shake takes over
+    // Phaser scales a shake by canvas size AND camera zoom, which both grow with
+    // the pixel density; undo one of them so it looks the same on every screen.
+    this.cameras.main.shake(d, i / renderScale(this), true); // force: a stronger shake takes over
   }
 
   /**
@@ -721,7 +723,7 @@ export class GameScene extends Phaser.Scene {
   private popText(x: number, y: number, text: string, color?: number): void {
     let t = this.popPool.pop();
     if (!t) {
-      t = this.add.bitmapText(0, 0, TEXTURES.POP_FONT, '');
+      t = this.add.bitmapText(0, 0, TEXTURES.POP_FONT, '', POP_FONT_SIZE);
       t.setOrigin(0.5, 0.5).setDepth(DEPTH.POPTEXT);
     }
 

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { GAME, COLORS, DEPTH } from '../config/balance';
+import { FONT_BODY, FONT_TITLE } from '../config/fonts';
+import { viewWidth } from '../gfx/viewport';
 
 /** One titled block of guide text. */
 interface Section {
@@ -56,7 +58,7 @@ const RIGHT: Section[] = [
       '· 계속 움직여 포위를 피하라',
       '· 자력을 올리면 보석 수급이 편하다',
       '· 쿨다운·위력은 어떤 빌드에도 강하다',
-      '· 행운(검은 고양이)은 새 무기·고급 강화 등장률 ↑',
+      '· 행운(검은 고양이)은 좋은 강화 등장률 ↑',
       '· 무기 하나를 끝까지 키우는 집중 빌드도 강력',
       '· 화염 지뢰·부메랑은 도망치며 싸울 때 강하다',
     ],
@@ -116,12 +118,12 @@ export class HelpOverlay {
     const scene = this.scene;
     this.root.removeAll(true);
 
-    const cx = scene.scale.width / 2; // live width: re-centre horizontally
+    const cx = viewWidth(scene) / 2; // live width: re-centre horizontally
     const cy = GAME.HEIGHT / 2; // fixed design height (1080)
 
     // backdrop
     const dim = scene.add
-      .rectangle(cx, cy, scene.scale.width, GAME.HEIGHT, 0x05040a, 0.86)
+      .rectangle(cx, cy, viewWidth(scene), GAME.HEIGHT, 0x05040a, 0.86)
       .setScrollFactor(0)
       // interactive so it swallows clicks (otherwise they fall through to the
       // menu's character cards underneath, which are interactive).
@@ -143,7 +145,7 @@ export class HelpOverlay {
     // title
     const title = scene.add
       .text(cx, top + 60, '플레이 가이드', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_TITLE,
         fontStyle: '700',
         fontSize: '56px',
         color: '#f0d896',
@@ -182,10 +184,10 @@ export class HelpOverlay {
     this.renderColumn(c3, colTop, wrapW, GLOSSARY);
 
     // close button + hint
-    this.makeCloseButton(cx, top + ph - 56);
+    this.makeCloseButton(cx, top + ph - 72);
     const hint = scene.add
       .text(cx, top + ph - 22, 'ESC 또는 H 키로 닫기', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontSize: '22px',
         color: '#9a8f78',
       })
@@ -238,7 +240,7 @@ export class HelpOverlay {
     for (const sec of sections) {
       const header = this.scene.add
         .text(x, y, sec.header, {
-          fontFamily: 'Cinzel, "Noto Serif KR", serif',
+          fontFamily: FONT_BODY,
           fontStyle: '700',
           fontSize: '30px',
           color: '#c9a24b',
@@ -251,7 +253,7 @@ export class HelpOverlay {
       for (const line of sec.body) {
         const t = this.scene.add
           .text(x + 6, y, line, {
-            fontFamily: 'Cinzel, "Noto Serif KR", serif',
+            fontFamily: FONT_BODY,
             fontSize: '22px',
             color: '#d8c9a0',
             wordWrap: { width: wrapW },
@@ -260,9 +262,9 @@ export class HelpOverlay {
           .setOrigin(0, 0)
           .setScrollFactor(0);
         this.root.add(t);
-        y += t.height + 8;
+        y += t.height + 6;
       }
-      y += 26; // gap between sections
+      y += 20; // gap between sections
     }
   }
 
@@ -283,7 +285,7 @@ export class HelpOverlay {
 
     const txt = scene.add
       .text(0, 0, '닫기', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontFamily: FONT_BODY,
         fontStyle: '700',
         fontSize: '24px',
         color: '#e8e0d0',

@@ -68,8 +68,14 @@ Read these files first — they are the single source of truth and already exist
 
 ## World / camera model
 
-- Internal resolution `GAME.WIDTH×GAME.HEIGHT` (960×540), `Scale.FIT` + center,
-  `pixelArt: true` (already configured in `main.ts`).
+- Layout happens in a design space that is `GAME.HEIGHT` (1080) high and
+  `viewWidth(scene)` wide. The canvas has the screen's real pixels; every scene
+  calls `fitUiCamera` / `fitWorldCamera` (`gfx/viewport.ts`) first in `create()`.
+  Never use `scene.scale.width` or `pointer.x` for layout: those are canvas pixels
+  (use `viewWidth`, `pointerInView`). `pixelArt: true` stays on for sprites; texts
+  are `CrispText`, drawn at the canvas' density.
+- Font stacks live in `config/fonts.ts`: titles gothic, anything to read in the
+  plain body face, retro numerals for the HUD.
 - **Infinite arena**: no world/camera bounds. Player spawns at (0,0); camera
   `startFollow(player, true, 0.12, 0.12)`.
 - **Background**: one `TileSprite` of `TEXTURES.BG_TILE` sized to the viewport,
