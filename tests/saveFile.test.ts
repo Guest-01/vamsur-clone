@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { REGISTRY } from '../src/types';
+import { SCORE } from '../src/config/balance';
+import { encodeSave } from '../src/state/saveCodec';
 import { stubStorage } from './helpers';
 
 /** Fresh modules reading the given storage. */
@@ -23,6 +25,8 @@ const played = {
   [REGISTRY.BEST_TIME]: '480000',
   [REGISTRY.BEST_SCORE]: '9001',
 };
+/** Content of a well-formed file, before encoding. */
+const valid = { format: 1, scoreFormula: SCORE.FORMULA_VERSION, meta, bestTimeMs: 480000, bestScore: 9001 };
 
 beforeEach(() => vi.unstubAllGlobals());
 
@@ -55,29 +59,55 @@ describe('moving progress between browsers', () => {
   });
 
   it('drops a best score made under another score formula', async () => {
-    const { serializeProgress, currentProgress, parseProgress } = await boot(played);
-    const file = JSON.parse(serializeProgress(currentProgress()));
-    const read = parseProgress(JSON.stringify({ ...file, scoreFormula: 1 }));
-    expect(read).toMatchObject({ progress: { bestScore: 0, bestTimeMs: 480000 } });
+    const { parseProgress } = await boot();
+    expect(parseProgress(encodeSave(JSON.stringify({ ...valid, scoreFormula: 1 })))).toMatchObject({
+      progress: { bestScore: 0, bestTimeMs: 480000 },
+    });
   });
 
-  it('refuses files it cannot import completely', async () => {
+  it('exports text that neither shows nor accepts edited values', async () => {
     const { serializeProgress, currentProgress, parseProgress } = await boot(played);
-    const file = JSON.parse(serializeProgress(currentProgress()));
-    const bad = [
-      '{not json',
-      'null',
-      '[]',
-      '{}',
-      JSON.stringify(meta),
-      JSON.stringify({ ...file, format: 2 }),
-      JSON.stringify({ ...file, meta: undefined }),
-      JSON.stringify({ ...file, meta: { ...meta, gold: 'lots' } }),
-      JSON.stringify({ ...file, meta: { ...meta, weapons: [1] } }),
-      JSON.stringify({ ...file, meta: { ...meta, powerups: { vitality: -1 } } }),
-      JSON.stringify({ ...file, bestTimeMs: '9' }),
+    const file = serializeProgress(currentProgress());
+    expect(parseProgress(`${file}\r\n`)).toHaveProperty('progress'); // editors may add a line end
+    expect(file).not.toContain('gold');
+    const body = file.lastIndexOf('.') + 1;
+    expect(atob(file.slice(body))).not.toContain('gold');
+
+    for (let i = 0; i < file.length; i++) {
+      const edited = file.slice(0, i) + (file[i] === 'A' ? 'B' : 'A') + file.slice(i + 1);
+      // the last base64 digit can hold unused bits; then the content is unchanged
+      const read = parseProgress(edited);
+      if ('progress' in read) expect(read).toEqual(parseProgress(file));
+    }
+    expect(parseProgress(file.slice(0, -4))).toHaveProperty('error');
+  });
+
+  it('refuses files that are not intact saves with attainable values', async () => {
+    const { parseProgress } = await boot(played);
+    expect(parseProgress(encodeSave(JSON.stringify(valid)))).toHaveProperty('progress');
+
+    for (const text of ['', '{not json', JSON.stringify(valid), 'VAMSUR1', 'VAMSUR1.x.y.z', 'VAMSUR1.x.한글'])
+      expect(parseProgress(text), text).toHaveProperty('error');
+
+    const badMeta = [
+      { gold: 'lots' },
+      { gold: 1e300 },
+      { weapons: [1] },
+      { powerups: { vitality: -1 } },
+      { powerups: { vitality: 999 } },
+      { consumables: { headstart: 50 } },
+      { maxCurseCleared: 99 },
     ];
-    for (const text of bad) expect(parseProgress(text), text).toHaveProperty('error');
+    const bad = [
+      { ...valid, format: 2 },
+      { ...valid, meta: undefined },
+      { ...valid, bestTimeMs: '9' },
+      ...badMeta.map((m) => ({ ...valid, meta: { ...meta, ...m } })),
+    ];
+    for (const file of bad) {
+      const text = JSON.stringify(file);
+      expect(parseProgress(encodeSave(text)), text).toHaveProperty('error');
+    }
   });
 
   it('keeps the current progress when the storage refuses the import', async () => {

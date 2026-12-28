@@ -481,14 +481,16 @@ export class MenuScene extends Phaser.Scene {
   /* -------------------------- footer ------------------------------ */
 
   private buildFooter(W: number, H: number): void {
-    // Best survival time — top-right under the guide button, mirroring the
-    // gold readout under the shop button on the left. Moving it out of the
-    // bottom stack gives the detail panel / curse row / descend prompt room
-    // to breathe instead of crowding four text rows into 180px.
+    // Top corners: a row of buttons, and below it what they are not — the gold
+    // under the shop (left), the records under guide / settings / sound (right).
+    const BUTTON_ROW = 52;
+    const INFO_ROW = 100;
+    const BUTTON_GAP = 36;
+
     const best = this.loadBestMs();
     const bestStr = best > 0 ? `🏆 최고 생존 ${formatTime(best)}` : '🏆 기록 없음';
     this.add
-      .text(W - 40, 108, bestStr, {
+      .text(W - 40, INFO_ROW, bestStr, {
         fontFamily: 'Cinzel, "Noto Serif KR", serif',
         fontStyle: '700',
         fontSize: '26px',
@@ -501,7 +503,7 @@ export class MenuScene extends Phaser.Scene {
     const bestScore = this.loadBestScore();
     if (bestScore > 0) {
       this.add
-        .text(W - 40, 146, `✦ 최고 점수 ${bestScore.toLocaleString()}`, {
+        .text(W - 40, INFO_ROW + 36, `✦ 최고 점수 ${bestScore.toLocaleString()}`, {
           fontFamily: 'Cinzel, "Noto Serif KR", serif',
           fontStyle: '700',
           fontSize: '26px',
@@ -549,7 +551,7 @@ export class MenuScene extends Phaser.Scene {
 
     // guide / how-to-play button (also opens with the H key)
     const guide = this.add
-      .text(W - 40, 56, '? 가이드  (H)', {
+      .text(W - 40, BUTTON_ROW, '? 가이드  (H)', {
         fontFamily: 'Cinzel, "Noto Serif KR", serif',
         fontStyle: '700',
         fontSize: '26px',
@@ -565,12 +567,25 @@ export class MenuScene extends Phaser.Scene {
       this.help.show();
     });
 
-    // master mute toggle (top-right, at the BOTTOM of the stack: guide 56 /
-    // best time 108 / best score 146 / mute 190 — it used to sit at 152 and
-    // covered the best-score line; M also works everywhere — the icon
-    // re-renders through Sound.onChanged either way)
+    // settings button (also opens with the O key)
+    const settings = this.add
+      .text(guide.x - guide.width - BUTTON_GAP, BUTTON_ROW, '⚙ 설정  (O)', {
+        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontStyle: '700',
+        fontSize: '26px',
+        color: hex(COLORS.PARCHMENT),
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(DEPTH.POPTEXT)
+      .setInteractive({ useHandCursor: true });
+    settings.on('pointerover', () => settings.setColor(hex(COLORS.GOLD_LIGHT)));
+    settings.on('pointerout', () => settings.setColor(hex(COLORS.PARCHMENT)));
+    settings.on('pointerdown', () => this.openSettings());
+
+    // master mute toggle (M also works everywhere — the icon re-renders through
+    // Sound.onChanged either way). Leftmost, as its width changes with the label.
     const mute = this.add
-      .text(W - 40, 190, '', {
+      .text(settings.x - settings.width - BUTTON_GAP, BUTTON_ROW, '', {
         fontFamily: 'Cinzel, "Noto Serif KR", serif',
         fontStyle: '700',
         fontSize: '26px',
@@ -592,7 +607,7 @@ export class MenuScene extends Phaser.Scene {
 
     // shop button (top-left, mirrors the guide button; also opens with B)
     const shop = this.add
-      .text(40, 56, '⚒ 상점  (B)', {
+      .text(40, BUTTON_ROW, '⚒ 상점  (B)', {
         fontFamily: 'Cinzel, "Noto Serif KR", serif',
         fontStyle: '700',
         fontSize: '26px',
@@ -607,11 +622,11 @@ export class MenuScene extends Phaser.Scene {
 
     // banked gold readout (top-left, under the shop button)
     this.add
-      .image(58, 108, TEXTURES.ICON_COIN)
+      .image(58, INFO_ROW, TEXTURES.ICON_COIN)
       .setScale(1)
       .setDepth(DEPTH.POPTEXT);
     this.add
-      .text(84, 108, `${MetaState.gold}`, {
+      .text(84, INFO_ROW, `${MetaState.gold}`, {
         fontFamily: 'Cinzel, "Noto Serif KR", serif',
         fontStyle: '700',
         fontSize: '28px',
@@ -619,21 +634,6 @@ export class MenuScene extends Phaser.Scene {
       })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.POPTEXT);
-
-    // settings button (top-left, under the gold; also opens with O)
-    const settings = this.add
-      .text(40, 160, '⚙ 설정  (O)', {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
-        fontStyle: '700',
-        fontSize: '26px',
-        color: hex(COLORS.PARCHMENT),
-      })
-      .setOrigin(0, 0.5)
-      .setDepth(DEPTH.POPTEXT)
-      .setInteractive({ useHandCursor: true });
-    settings.on('pointerover', () => settings.setColor(hex(COLORS.GOLD_LIGHT)));
-    settings.on('pointerout', () => settings.setColor(hex(COLORS.PARCHMENT)));
-    settings.on('pointerdown', () => this.openSettings());
 
     // unofficial fan-project disclaimer (bottom-left)
     this.add

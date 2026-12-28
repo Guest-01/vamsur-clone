@@ -262,14 +262,14 @@ export class SettingsOverlay {
   }
 
   private exportSave(): void {
-    download(`vamsur-save-${today()}.json`, serializeProgress(currentProgress()));
+    download(`vamsur-save-${today()}.txt`, serializeProgress(currentProgress()));
     this.say('저장 데이터를 파일로 내보냈습니다.');
   }
 
   private pickFile(): void {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json,application/json';
+    input.accept = '.txt,text/plain'; // mobile pickers grey out unknown extensions
     input.addEventListener('change', () => {
       const file = input.files?.[0];
       if (file) void this.readFile(file);
