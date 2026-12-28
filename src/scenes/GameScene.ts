@@ -136,6 +136,9 @@ export class GameScene extends Phaser.Scene {
   /** last time a small rumble fired (rate limit) */
   private lastSmallShakeAt = 0;
 
+  /** how much of run.gold is already in the meta wallet (see bankGold) */
+  private bankedGold = 0;
+
   constructor() {
     super(SCENES.GAME);
   }
@@ -152,6 +155,7 @@ export class GameScene extends Phaser.Scene {
     this.shakeUntil = 0;
     this.shakeIntensity = 0;
     this.lastSmallShakeAt = 0;
+    this.bankedGold = 0;
   }
 
   create(): void {
@@ -363,6 +367,13 @@ export class GameScene extends Phaser.Scene {
     // 13) Input: ESC toggles pause (only while actively playing).
     const escKey = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
     escKey?.on('down', () => this.openPause());
+
+    // 13.5) Leaving the page: a hidden tab may be closed without further notice,
+    //       so bank the gold right away; if the player does come back, they
+    //       find the pause screen instead of a running fight. `pagehide` covers
+    //       browsers that close a page without hiding it first.
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.onPageHidden, this);
+    window.addEventListener('pagehide', this.bankGold);
 
     // 14) Launch the always-on HUD scene + listen for upgrade choices.
     this.scene.launch(SCENES.UI);
@@ -820,12 +831,30 @@ export class GameScene extends Phaser.Scene {
     // Don't open over a level-up screen, after game over, or while paused.
     if (this.run.gameOver || this.showingLevelUp) return;
     if (this.scene.isPaused(SCENES.GAME)) return;
+    // Without the HUD scene listening there would be no way to resume.
+    if (!this.scene.isActive(SCENES.UI)) return;
 
     Sound.play('uiClick');
     this.events.emit(EVENTS.PAUSE_TOGGLED, { paused: true });
     this.scene.pause();
     // UIScene owns ESC-to-resume (it stays active) and calls scene.resume.
   }
+
+  private onPageHidden(): void {
+    this.bankGold();
+    this.openPause();
+  }
+
+  /**
+   * Move the run's gold into the persistent wallet (spent in the shop). Safe to
+   * call repeatedly: only what was earned since the last call is added.
+   */
+  private readonly bankGold = (): void => {
+    const earned = this.run.gold - this.bankedGold;
+    if (earned <= 0) return;
+    this.bankedGold = this.run.gold;
+    MetaState.addGold(earned);
+  };
 
   /* ------------------------------------------------------------------ */
   /* Death / Victory                                                    */
@@ -941,8 +970,7 @@ export class GameScene extends Phaser.Scene {
     // Best-time persistence AND "new best" detection are owned by GameOverScene
     // (it must compare against the PRIOR record before overwriting it).
 
-    // Bank this run's gold into the persistent meta wallet (spent in the shop).
-    MetaState.addGold(this.run.gold);
+    this.bankGold();
 
     // Tear down the HUD and hand off to the results screen.
     this.scene.stop(SCENES.UI);
@@ -1020,6 +1048,8 @@ export class GameScene extends Phaser.Scene {
     this.events.off(EVENTS.REROLL_REQUESTED);
     this.events.off(EVENTS.VICTORY_DECIDED);
     this.events.off(EVENTS.RUN_ABANDONED);
+    this.game.events.off(Phaser.Core.Events.HIDDEN, this.onPageHidden, this);
+    window.removeEventListener('pagehide', this.bankGold);
     this.popPool.length = 0;
   }
 }

@@ -635,7 +635,7 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(W - 16, H - 38, BUILD_LABEL, {
         fontFamily: '"Press Start 2P", Galmuri11, monospace',
-        fontSize: '16px',
+        fontSize: '14px',
         color: hex(COLORS.TEXT_DIM),
       })
       .setOrigin(1, 1)

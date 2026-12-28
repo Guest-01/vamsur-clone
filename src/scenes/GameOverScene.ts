@@ -40,6 +40,9 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   init(data: { summary: RunSummary }): void {
+    // A resize restarts the scene with the same summary. Its records are saved
+    // by then, so judging it again would lose the "new best" highlights.
+    if (data.summary === this.summary) return;
     this.summary = data.summary;
     this.newBest = this.recordBest(this.summary);
     this.newBestScore = this.recordBestScore(this.summary);
