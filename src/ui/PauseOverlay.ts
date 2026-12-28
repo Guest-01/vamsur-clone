@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { OwnedWeaponView, OwnedItemView, IconRef, PlayerStats } from '../types';
 import { GAME, COLORS, DEPTH, DEFAULT_STATS } from '../config/balance';
+import { BUILD_LABEL } from '../config/buildInfo';
 import { Sound } from '../audio/Sound';
 
 /** Snapshot of the current run state used to render the pause summary. */
@@ -68,6 +69,7 @@ export class PauseOverlay {
   private readonly dim: Phaser.GameObjects.Rectangle;
   private readonly panel: Phaser.GameObjects.Graphics;
   private readonly title: Phaser.GameObjects.Text;
+  private readonly buildLabel: Phaser.GameObjects.Text;
   private readonly resumeBtn: Phaser.GameObjects.Container;
   private readonly helpBtn: Phaser.GameObjects.Container;
   private readonly quitBtn: Phaser.GameObjects.Container;
@@ -118,6 +120,17 @@ export class PauseOverlay {
       .setScrollFactor(0);
     this.root.add(this.title);
 
+    // which build this is, just below the panel
+    this.buildLabel = scene.add
+      .text(cx, cy + panelH / 2 + 40, BUILD_LABEL, {
+        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+        fontSize: '16px',
+        color: '#9a8f78',
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0);
+    this.root.add(this.buildLabel);
+
     // buttons (resume / guide / quit)
     const by = cy + panelH / 2 - 88;
     this.resumeBtn = this.makeButton(cx - 340, by, '재개', COLORS.GOLD, () => {
@@ -145,6 +158,7 @@ export class PauseOverlay {
     this.dim.setPosition(cx, GAME.HEIGHT / 2).setSize(w, GAME.HEIGHT);
     this.panel.x = cx - GAME.WIDTH / 2;
     this.title.setX(cx);
+    this.buildLabel.setX(cx);
     this.resumeBtn.setX(cx - 340);
     this.helpBtn.setX(cx);
     this.quitBtn.setX(cx + 340);

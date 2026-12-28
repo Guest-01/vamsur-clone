@@ -16,6 +16,8 @@ import { WEAPONS } from '../content/weapons';
 import { ENEMIES } from '../content/enemies';
 import { HelpOverlay } from '../ui/HelpOverlay';
 import { MetaState } from '../state/MetaState';
+import { findNewBuild } from '../state/UpdateCheck';
+import { BUILD_LABEL, type BuildInfo } from '../config/buildInfo';
 import { Sound } from '../audio/Sound';
 import { Music } from '../audio/Music';
 
@@ -119,6 +121,7 @@ export class MenuScene extends Phaser.Scene {
     this.buildDetailPanel(W);
     this.help = new HelpOverlay(this);
     this.buildFooter(W, H);
+    this.checkForUpdate();
 
     this.refreshSelection();
     this.bindInput();
@@ -627,6 +630,41 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(1, 1)
       .setDepth(DEPTH.POPTEXT)
       .setAlpha(0.7);
+
+    // which build this is (bottom-right, above the credit)
+    this.add
+      .text(W - 16, H - 38, BUILD_LABEL, {
+        fontFamily: '"Press Start 2P", Galmuri11, monospace',
+        fontSize: '16px',
+        color: hex(COLORS.TEXT_DIM),
+      })
+      .setOrigin(1, 1)
+      .setDepth(DEPTH.POPTEXT)
+      .setAlpha(0.7);
+  }
+
+  /** Offer a reload when a different build has been deployed meanwhile. */
+  private checkForUpdate(): void {
+    // The answer may arrive after this build of the menu is gone.
+    let alive = true;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => (alive = false));
+    void findNewBuild().then((build) => {
+      if (alive && build) this.showUpdateNotice(build);
+    });
+  }
+
+  private showUpdateNotice(build: BuildInfo): void {
+    const notice = this.add
+      .text(this.scale.width / 2, 36, `⟳ 새 버전(${build.commit})이 배포되었습니다 — 눌러서 새로고침`, {
+        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontStyle: '700',
+        fontSize: '26px',
+        color: hex(COLORS.GOLD_LIGHT),
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.POPTEXT)
+      .setInteractive({ useHandCursor: true });
+    notice.on('pointerdown', () => window.location.reload());
   }
 
   /* ----------------------- curse selector ------------------------- */

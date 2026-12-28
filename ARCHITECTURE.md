@@ -24,6 +24,8 @@ Read these files first — they are the single source of truth and already exist
 - `src/systems/stats.ts` — `createBaseStats`, `recomputeStats`.
 - `src/gfx/TextureFactory.ts` — generates every `TEXTURES.*` procedural texture.
 - `src/scenes/BootScene.ts`, `src/main.ts` — already done.
+- `src/config/buildInfo.ts` — version / commit / date of the build, injected by `vite.config.ts`
+  (also emitted as `version.json`, which `state/UpdateCheck.ts` compares against).
 
 ## Golden rules
 
