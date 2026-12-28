@@ -332,7 +332,8 @@ export class MenuScene extends Phaser.Scene {
 
       container.add([panel, frame, portrait, name, role]);
 
-      // locked characters: darken the portrait, overlay a lock + unlock cost.
+      // locked characters: darken the portrait, overlay a lock with the unlock
+      // cost under it (below the name there is only room for the stat line).
       if (!MetaState.isCharacterUnlocked(char.id)) {
         portrait.setTint(0x55505e);
         const lock = this.add
@@ -343,7 +344,7 @@ export class MenuScene extends Phaser.Scene {
           .setOrigin(0.5);
         const cost = MetaState.characterUnlockCost(char.id) ?? 0;
         const costTxt = this.add
-          .text(0, 138, `🔒 ${cost}`, {
+          .text(0, 22, `${cost} 골드`, {
             fontFamily: 'Cinzel, "Noto Serif KR", serif',
             fontStyle: '700',
             fontSize: '24px',
@@ -451,7 +452,8 @@ export class MenuScene extends Phaser.Scene {
       .setDepth(DEPTH.POPTEXT);
 
     // starting-weapon icon + label, right side of the panel
-    const wx = W / 2 + pw / 2 - 240;
+    // (far enough in for the longest stat line, three entries, to fit)
+    const wx = W / 2 + pw / 2 - 370;
     this.weaponIcon = this.add
       .image(wx, py - 4, TEXTURES.SPRITES, 0)
       .setScale(ENTITY_SCALE * 3.2)
