@@ -3,6 +3,7 @@ import type { OwnedWeaponView, OwnedItemView, IconRef, PlayerStats } from '../ty
 import { GAME, COLORS, DEPTH, DEFAULT_STATS } from '../config/balance';
 import { BUILD_LABEL } from '../config/buildInfo';
 import { Sound } from '../audio/Sound';
+import { makeButton } from './button';
 
 /** Snapshot of the current run state used to render the pause summary. */
 export interface PauseSummary {
@@ -72,12 +73,15 @@ export class PauseOverlay {
   private readonly buildLabel: Phaser.GameObjects.Text;
   private readonly resumeBtn: Phaser.GameObjects.Container;
   private readonly helpBtn: Phaser.GameObjects.Container;
+  private readonly settingsBtn: Phaser.GameObjects.Container;
   private readonly quitBtn: Phaser.GameObjects.Container;
 
   /** callback the UIScene supplies to actually resume the game. */
   private onResume: () => void = () => {};
   /** callback the UIScene supplies to open the guide overlay. */
   private onHelp: () => void = () => {};
+  /** callback the UIScene supplies to open the settings overlay. */
+  private onSettings: () => void = () => {};
   /** give-up handler, set by the UIScene */
   private onQuit: () => void = () => {};
 
@@ -131,19 +135,23 @@ export class PauseOverlay {
       .setScrollFactor(0);
     this.root.add(this.buildLabel);
 
-    // buttons (resume / guide / quit)
+    // buttons (resume / guide / settings / quit)
     const by = cy + panelH / 2 - 88;
-    this.resumeBtn = this.makeButton(cx - 340, by, '재개', COLORS.GOLD, () => {
+    this.resumeBtn = makeButton(scene, cx - 510, by, '재개', COLORS.GOLD, () => {
       this.resume();
     });
-    this.helpBtn = this.makeButton(cx, by, '가이드', COLORS.PARCHMENT, () => {
+    this.helpBtn = makeButton(scene, cx - 170, by, '가이드', COLORS.PARCHMENT, () => {
       this.onHelp();
     });
-    this.quitBtn = this.makeButton(cx + 340, by, '그만하기', COLORS.BLOOD, () => {
+    this.settingsBtn = makeButton(scene, cx + 170, by, '설정', COLORS.PARCHMENT, () => {
+      this.onSettings();
+    });
+    this.quitBtn = makeButton(scene, cx + 510, by, '그만하기', COLORS.BLOOD, () => {
       this.quit();
     });
     this.root.add(this.resumeBtn);
     this.root.add(this.helpBtn);
+    this.root.add(this.settingsBtn);
     this.root.add(this.quitBtn);
   }
 
@@ -159,9 +167,10 @@ export class PauseOverlay {
     this.panel.x = cx - GAME.WIDTH / 2;
     this.title.setX(cx);
     this.buildLabel.setX(cx);
-    this.resumeBtn.setX(cx - 340);
-    this.helpBtn.setX(cx);
-    this.quitBtn.setX(cx + 340);
+    this.resumeBtn.setX(cx - 510);
+    this.helpBtn.setX(cx - 170);
+    this.settingsBtn.setX(cx + 170);
+    this.quitBtn.setX(cx + 510);
   }
 
   isVisible(): boolean {
@@ -176,6 +185,11 @@ export class PauseOverlay {
   /** Provide the callback that opens the guide overlay. */
   setOnHelp(cb: () => void): void {
     this.onHelp = cb;
+  }
+
+  /** Provide the callback that opens the settings overlay. */
+  setOnSettings(cb: () => void): void {
+    this.onSettings = cb;
   }
 
   /** Register the callback run when the player gives up the run. */
@@ -405,58 +419,6 @@ export class PauseOverlay {
     const base = Math.max(img.width, img.height) || 16;
     img.setScale(targetSize / base).setScrollFactor(0);
     return img;
-  }
-
-  private makeButton(
-    x: number,
-    y: number,
-    label: string,
-    accent: number,
-    onClick: () => void
-  ): Phaser.GameObjects.Container {
-    const scene = this.scene;
-    const w = 320;
-    const h = 88;
-    const c = scene.add.container(x, y).setScrollFactor(0);
-
-    const bg = scene.add.graphics();
-    const draw = (hot: boolean) => {
-      bg.clear();
-      bg.fillStyle(hot ? COLORS.PANEL_LIGHT : COLORS.PANEL, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 16);
-      bg.lineStyle(4, accent, hot ? 1 : 0.8).strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
-    };
-    draw(false);
-    c.add(bg);
-
-    const txt = scene.add
-      .text(0, 0, label, {
-        fontFamily: 'Cinzel, "Noto Serif KR", serif',
-        fontStyle: '700',
-        fontSize: '36px',
-        color: '#e8e0d0',
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0);
-    c.add(txt);
-
-    const zone = scene.add.zone(0, 0, w, h).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    c.add(zone);
-
-    zone.on('pointerover', () => {
-      Sound.play('uiHover');
-      draw(true);
-      scene.tweens.add({ targets: c, scale: 1.05, duration: 100, ease: 'Quad.Out' });
-    });
-    zone.on('pointerout', () => {
-      draw(false);
-      scene.tweens.add({ targets: c, scale: 1, duration: 100, ease: 'Quad.Out' });
-    });
-    zone.on('pointerdown', () => {
-      Sound.play('uiClick');
-      onClick();
-    });
-
-    return c;
   }
 
   private formatTime(ms: number): string {

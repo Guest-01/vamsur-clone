@@ -9,7 +9,8 @@
  *
  * The single master mute is persisted to localStorage (REGISTRY.MUTED) and
  * toggled anywhere with the M key; UI (HUD/menu buttons) re-renders through
- * `onChanged`.
+ * `onChanged`. Music and effects also have their own persisted volume, set in
+ * the settings screen (`ui/SettingsOverlay.ts`).
  *
  * Like `state/MetaState.ts`, this is INFRASTRUCTURE, not an in-run gameplay
  * module — scenes, systems and entities may import it directly
@@ -52,7 +53,15 @@ export type SfxKey =
   | 'drain';
 
 const MASTER_GAIN = 0.85;
-const MUSIC_BUS_GAIN = 0.5;
+
+export type SoundBus = 'music' | 'sfx';
+
+/** Gain of each bus at full volume. */
+const BUS_GAIN: Record<SoundBus, number> = { music: 0.5, sfx: 1 };
+const VOLUME_KEY: Record<SoundBus, string> = {
+  music: REGISTRY.VOLUME_MUSIC,
+  sfx: REGISTRY.VOLUME_SFX,
+};
 
 /**
  * Per-key minimum ms between plays. Horde-frequency sounds (hits, gems, kills)
@@ -74,6 +83,15 @@ const MIN_GAP_MS: Partial<Record<SfxKey, number>> = {
   uiHover: 60,
 };
 
+function loadVolume(bus: SoundBus): number {
+  try {
+    const v = parseFloat(window.localStorage.getItem(VOLUME_KEY[bus]) ?? '');
+    return v >= 0 && v <= 1 ? v : 1;
+  } catch {
+    return 1;
+  }
+}
+
 class SoundEngine {
   private ac: AudioContext | null = null;
   /** true once AudioContext construction has failed (no audio available) */
@@ -84,6 +102,10 @@ class SoundEngine {
   private noiseBuf: AudioBuffer | null = null;
 
   private mutedFlag = false;
+  private readonly volumes: Record<SoundBus, number> = {
+    music: loadVolume('music'),
+    sfx: loadVolume('sfx'),
+  };
   private readonly listeners = new Set<() => void>();
   /** performance.now() of the last play per key (rate limiting) */
   private readonly lastPlay = new Map<string, number>();
@@ -132,11 +154,11 @@ class SoundEngine {
       this.master.connect(this.ac.destination);
 
       this.sfxBus = this.ac.createGain();
-      this.sfxBus.gain.value = 1;
+      this.sfxBus.gain.value = this.busGain('sfx');
       this.sfxBus.connect(this.master);
 
       this.musicBus = this.ac.createGain();
-      this.musicBus.gain.value = MUSIC_BUS_GAIN;
+      this.musicBus.gain.value = this.busGain('music');
       this.musicBus.connect(this.master);
     }
     return this.ac;
@@ -202,6 +224,32 @@ class SoundEngine {
     } catch {
       return false;
     }
+  }
+
+  /* --------------------------------------------------------------- */
+  /* Volume                                                           */
+  /* --------------------------------------------------------------- */
+
+  /** Volume of a bus, 0–1. */
+  volume(bus: SoundBus): number {
+    return this.volumes[bus];
+  }
+
+  /** Set and persist a bus volume (clamped to 0–1). Does not notify onChanged. */
+  setVolume(bus: SoundBus, volume: number): void {
+    this.volumes[bus] = Math.min(1, Math.max(0, volume));
+    try {
+      window.localStorage.setItem(VOLUME_KEY[bus], String(this.volumes[bus]));
+    } catch {
+      /* ignore unavailable storage */
+    }
+    const node = bus === 'music' ? this.musicBus : this.sfxBus;
+    if (node) node.gain.value = this.busGain(bus);
+  }
+
+  /** Squared, because loudness is heard roughly logarithmically: 50% sounds like half. */
+  private busGain(bus: SoundBus): number {
+    return BUS_GAIN[bus] * this.volumes[bus] ** 2;
   }
 
   /* --------------------------------------------------------------- */

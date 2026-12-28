@@ -11,7 +11,8 @@ signatures so the parts integrate.
 > and touch controls (`input/`, `ui/VirtualJoystick.ts`), and procedural audio
 > (`audio/Sound.ts` synthesized SFX + `audio/Music.ts` sequenced BGM — no audio
 > files, master mute persisted under `REGISTRY.MUTED`, M key / HUD & menu
-> buttons). The core architecture described here (GameContext, pooling, events,
+> buttons), a settings screen (`ui/SettingsOverlay.ts`: bus volumes, save
+> export / import through `state/SaveFile.ts`). The core architecture described here (GameContext, pooling, events,
 > scene flow) still holds; where a detail (counts, exact numbers, layout sizes)
 > disagrees with the code, the code is current.
 

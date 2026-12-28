@@ -75,7 +75,12 @@ export const REGISTRY = {
   SCORE_FORMULA_VER: 'vs_score_formula_ver',
   SELECTED_CHARACTER: 'vs_selected_character',
   MUTED: 'vs_muted',
+  /** bus volumes, 0–1 */
+  VOLUME_MUSIC: 'vs_volume_music',
+  VOLUME_SFX: 'vs_volume_sfx',
   META: 'vs_meta_v1',
+  /** original text of a META save that could not be read completely */
+  META_DAMAGED: 'vs_meta_damaged',
   CURSE: 'vs_curse',
 } as const;
 

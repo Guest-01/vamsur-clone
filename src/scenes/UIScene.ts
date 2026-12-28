@@ -13,6 +13,7 @@ import { getCharacter } from '../content/characters';
 import { LevelUpOverlay } from '../ui/LevelUpOverlay';
 import { PauseOverlay } from '../ui/PauseOverlay';
 import { HelpOverlay } from '../ui/HelpOverlay';
+import { SettingsOverlay } from '../ui/SettingsOverlay';
 import type { PauseSummary } from '../ui/PauseOverlay';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { Sound } from '../audio/Sound';
@@ -120,6 +121,7 @@ export class UIScene extends Phaser.Scene {
   private levelUpOverlay!: LevelUpOverlay;
   private pauseOverlay!: PauseOverlay;
   private helpOverlay!: HelpOverlay;
+  private settingsOverlay!: SettingsOverlay;
   /** the victory screen shown when 8:00 is survived */
   private victoryChoice?: Phaser.GameObjects.Container;
   /** true while the revive freeze beat is playing (GameScene is paused) */
@@ -206,6 +208,14 @@ export class UIScene extends Phaser.Scene {
     // the (still-visible) pause panel and closes back to it.
     this.helpOverlay = new HelpOverlay(this);
     this.pauseOverlay.setOnHelp(() => this.helpOverlay.show());
+    // Same for the settings. Music plays at full level meanwhile, so the volume
+    // slider can be judged, and ducks again when returning to the pause panel.
+    this.settingsOverlay = new SettingsOverlay(this);
+    this.settingsOverlay.setOnClose(() => Music.duck(true));
+    this.pauseOverlay.setOnSettings(() => {
+      Music.duck(false);
+      this.settingsOverlay.show();
+    });
     this.pauseOverlay.setOnQuit(() => this.gameScene.events.emit(EVENTS.RUN_ABANDONED, {}));
 
     this.subscribe(gameEvents);
@@ -244,6 +254,7 @@ export class UIScene extends Phaser.Scene {
       this.levelUpOverlay.isVisible() ||
       this.pauseOverlay.isVisible() ||
       this.helpOverlay.isVisible() ||
+      this.settingsOverlay.isVisible() ||
       this.victoryChoice
     )
       return;
@@ -326,6 +337,7 @@ export class UIScene extends Phaser.Scene {
     this.levelUpOverlay?.destroy();
     this.pauseOverlay?.destroy();
     this.helpOverlay?.destroy();
+    this.settingsOverlay?.destroy();
     this.victoryChoice?.destroy();
     this.victoryChoice = undefined;
     this.joystick?.destroy();
@@ -679,6 +691,10 @@ export class UIScene extends Phaser.Scene {
     // The guide (opened from the pause screen) closes first, back to the pause.
     if (this.helpOverlay.isVisible()) {
       this.helpOverlay.hide();
+      return;
+    }
+    if (this.settingsOverlay.isVisible()) {
+      this.settingsOverlay.hide();
       return;
     }
     // If the pause overlay is up, ESC resumes — but ignore the same keypress

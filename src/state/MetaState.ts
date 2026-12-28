@@ -10,7 +10,7 @@ import type { CharacterId, PlayerStats, WeaponId } from '../types';
 import { REGISTRY } from '../types';
 import { POWERUPS, CONSUMABLES } from '../content/powerups';
 
-interface MetaSave {
+export interface MetaSave {
   gold: number;
   powerups: Record<string, number>; // powerup id -> owned level
   consumables: Record<string, number>; // consumable id -> held count (0 or 1)
@@ -57,9 +57,67 @@ function defaults(): MetaSave {
   };
 }
 
+/** Keep the entries of a `{id: count}` record that are whole numbers ≥ 0. */
+function countsIn(v: unknown): { value: Record<string, number>; ok: boolean } {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return { value: {}, ok: false };
+  const all = Object.entries(v);
+  const good = all.filter(([, n]) => Number.isInteger(n) && n >= 0);
+  return { value: Object.fromEntries(good), ok: good.length === all.length };
+}
+
+/** Keep the strings of an id list. */
+function idsIn(v: unknown): { value: string[]; ok: boolean } {
+  if (!Array.isArray(v)) return { value: [], ok: false };
+  const good = v.filter((id): id is string => typeof id === 'string');
+  return { value: good, ok: good.length === v.length };
+}
+
+/**
+ * Turn parsed JSON into a usable save. Fields that are absent (an older save)
+ * take their default; fields that are present but invalid do too, and are
+ * reported as `damaged` because progress was lost.
+ */
+export function readMetaSave(parsed: unknown): { save: MetaSave; damaged: boolean } {
+  const save = defaults();
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { save, damaged: true };
+  const p = parsed as Partial<Record<keyof MetaSave, unknown>>;
+  let damaged = false;
+
+  if (p.gold !== undefined) {
+    if (typeof p.gold === 'number' && Number.isFinite(p.gold) && p.gold >= 0) save.gold = p.gold;
+    else damaged = true;
+  }
+  if (p.maxCurseCleared !== undefined) {
+    if (typeof p.maxCurseCleared === 'number' && p.maxCurseCleared >= -1)
+      save.maxCurseCleared = Math.floor(p.maxCurseCleared);
+    else damaged = true;
+  }
+  for (const key of ['powerups', 'consumables'] as const) {
+    if (p[key] === undefined) continue;
+    const { value, ok } = countsIn(p[key]);
+    save[key] = value;
+    if (!ok) damaged = true;
+  }
+  for (const key of ['characters', 'weapons'] as const) {
+    if (p[key] === undefined) continue;
+    const { value, ok } = idsIn(p[key]);
+    // Defaults are always unlocked, even if an older save lacked them.
+    save[key] = [...new Set([...value, ...save[key]])];
+    if (!ok) damaged = true;
+  }
+
+  // Prune power-up ids that no longer exist (the shop list was curated down);
+  // stale levels would otherwise linger in the save forever.
+  for (const id of Object.keys(save.powerups)) {
+    if (!POWERUPS[id]) delete save.powerups[id];
+  }
+  return { save, damaged };
+}
+
 class Meta {
   private data: MetaSave = defaults();
   private loaded = false;
+  private damagedOnLoad = false;
 
   /** Lazy-load from localStorage (safe to call repeatedly). */
   load(): void {
@@ -67,39 +125,66 @@ class Meta {
     this.loaded = true;
     try {
       const raw = window.localStorage.getItem(REGISTRY.META);
-      if (raw) {
-        const p = JSON.parse(raw) as Partial<MetaSave>;
-        this.data = {
-          gold: typeof p.gold === 'number' && p.gold >= 0 ? p.gold : 0,
-          powerups: p.powerups && typeof p.powerups === 'object' ? p.powerups : {},
-          consumables: p.consumables && typeof p.consumables === 'object' ? p.consumables : {},
-          characters: Array.isArray(p.characters) ? p.characters.slice() : [...DEFAULT_CHARS],
-          weapons: Array.isArray(p.weapons) ? p.weapons.slice() : [...DEFAULT_WEAPONS],
-          maxCurseCleared:
-            typeof p.maxCurseCleared === 'number' && p.maxCurseCleared >= -1
-              ? Math.floor(p.maxCurseCleared)
-              : -1,
-        };
+      if (raw === null) return;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        /* corrupt JSON — read as damaged below */
+      }
+      const { save, damaged } = readMetaSave(parsed);
+      this.data = save;
+      if (damaged) {
+        this.damagedOnLoad = true;
+        // The next save() overwrites the original, so keep a copy to recover from.
+        window.localStorage.setItem(REGISTRY.META_DAMAGED, raw);
       }
     } catch {
-      /* corrupt / unavailable storage — keep defaults */
-    }
-    // Defaults are always unlocked, even if an older save lacked them.
-    for (const c of DEFAULT_CHARS) if (!this.data.characters.includes(c)) this.data.characters.push(c);
-    for (const w of DEFAULT_WEAPONS) if (!this.data.weapons.includes(w)) this.data.weapons.push(w);
-    // Prune power-up ids that no longer exist (the shop list was curated down);
-    // stale levels would otherwise linger in the save forever.
-    for (const id of Object.keys(this.data.powerups)) {
-      if (!POWERUPS[id]) delete this.data.powerups[id];
+      /* unavailable storage — keep what we have */
     }
   }
 
-  private save(): void {
+  /** Returns whether the save reached the storage. */
+  private save(): boolean {
     try {
       window.localStorage.setItem(REGISTRY.META, JSON.stringify(this.data));
+      return true;
     } catch {
-      /* ignore unavailable storage */
+      return false; // unavailable storage
     }
+  }
+
+  /* ------------------------- backup / transfer --------------------- */
+
+  /** Whether the stored save was unreadable (fully or partly) this session. */
+  get wasDamaged(): boolean {
+    this.load();
+    return this.damagedOnLoad;
+  }
+
+  /** The original text of the last damaged save, or null. */
+  damagedOriginal(): string | null {
+    try {
+      return window.localStorage.getItem(REGISTRY.META_DAMAGED);
+    } catch {
+      return null;
+    }
+  }
+
+  /** A copy of the current progress. */
+  snapshot(): MetaSave {
+    this.load();
+    return structuredClone(this.data);
+  }
+
+  /** Replace all progress. Returns false (and changes nothing) if it can't be stored. */
+  replace(save: MetaSave): boolean {
+    this.load();
+    const previous = this.data;
+    this.data = structuredClone(save);
+    if (this.save()) return true;
+    this.data = previous;
+    return false;
   }
 
   /* ----------------------------- gold ----------------------------- */

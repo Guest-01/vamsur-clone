@@ -15,6 +15,7 @@ import { CHARACTERS } from '../content/characters';
 import { WEAPONS } from '../content/weapons';
 import { ENEMIES } from '../content/enemies';
 import { HelpOverlay } from '../ui/HelpOverlay';
+import { SettingsOverlay } from '../ui/SettingsOverlay';
 import { MetaState } from '../state/MetaState';
 import { findNewBuild } from '../state/UpdateCheck';
 import { BUILD_LABEL, type BuildInfo } from '../config/buildInfo';
@@ -68,6 +69,10 @@ export class MenuScene extends Phaser.Scene {
   private bg!: Phaser.GameObjects.TileSprite;
   private wanderers: Wanderer[] = [];
   private help!: HelpOverlay;
+  private settings!: SettingsOverlay;
+  /** message to show once the menu is (re)built */
+  private pendingNotice?: string;
+  private damageReported = false;
   /** curse-contract level chosen for the next run (hard mode). */
   private curse = 0;
   /** highest selectable curse level (maxCurseCleared + 1, capped). */
@@ -120,8 +125,14 @@ export class MenuScene extends Phaser.Scene {
     this.buildCharacterCards(W);
     this.buildDetailPanel(W);
     this.help = new HelpOverlay(this);
+    this.settings = new SettingsOverlay(this, () => this.onSaveImported());
     this.buildFooter(W, H);
     this.checkForUpdate();
+    if (MetaState.wasDamaged && !this.damageReported) {
+      this.damageReported = true;
+      this.pendingNotice = '저장 데이터가 손상되어 일부 또는 전부를 읽지 못했습니다.\n원본은 설정 화면에서 파일로 내보낼 수 있습니다.';
+    }
+    this.showPendingNotice();
 
     this.refreshSelection();
     this.bindInput();
@@ -609,6 +620,21 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.POPTEXT);
 
+    // settings button (top-left, under the gold; also opens with O)
+    const settings = this.add
+      .text(40, 160, '⚙ 설정  (O)', {
+        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontStyle: '700',
+        fontSize: '26px',
+        color: hex(COLORS.PARCHMENT),
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.POPTEXT)
+      .setInteractive({ useHandCursor: true });
+    settings.on('pointerover', () => settings.setColor(hex(COLORS.GOLD_LIGHT)));
+    settings.on('pointerout', () => settings.setColor(hex(COLORS.PARCHMENT)));
+    settings.on('pointerdown', () => this.openSettings());
+
     // unofficial fan-project disclaimer (bottom-left)
     this.add
       .text(16, H - 12, 'Vampire Survivors에서 영감받은 비공식·비영리 팬 프로젝트 (poncle과 무관)', {
@@ -717,7 +743,7 @@ export class MenuScene extends Phaser.Scene {
   private changeCurse(dir: number): void {
     // `transitioning` matters: the keyboard stays live during the descend fade
     // (see descend()), so W/S here could still mutate curse + the registry.
-    if (this.transitioning || this.maxCurse <= 0 || this.help?.isVisible()) return;
+    if (this.transitioning || this.maxCurse <= 0 || this.modalOpen()) return;
     const next = Phaser.Math.Clamp(this.curse + dir, 0, this.maxCurse);
     if (next !== this.curse) Sound.play('uiClick');
     this.curse = next;
@@ -740,7 +766,10 @@ export class MenuScene extends Phaser.Scene {
     kb.on('keydown-D', () => this.move(1));
     kb.on('keydown-ENTER', () => this.descend());
     kb.on('keydown-SPACE', () => this.descend());
-    kb.on('keydown-H', () => this.help.toggle());
+    kb.on('keydown-H', () => {
+      if (!this.settings.isVisible()) this.help.toggle();
+    });
+    kb.on('keydown-O', () => this.openSettings());
     kb.on('keydown-B', () => this.openShop());
     kb.on('keydown-UP', () => this.changeCurse(1));
     kb.on('keydown-DOWN', () => this.changeCurse(-1));
@@ -748,12 +777,51 @@ export class MenuScene extends Phaser.Scene {
     kb.on('keydown-S', () => this.changeCurse(-1));
     kb.on('keydown-ESC', () => {
       if (this.help.isVisible()) this.help.hide();
+      this.settings.hide();
     });
+  }
+
+  /** A full-screen overlay is up: the menu underneath must not react. */
+  private modalOpen(): boolean {
+    return this.help?.isVisible() || this.settings?.isVisible();
+  }
+
+  private openSettings(): void {
+    if (this.transitioning || this.modalOpen()) return;
+    Sound.play('uiClick');
+    this.settings.show();
+  }
+
+  /** The stored progress was replaced: redraw the menu from it. */
+  private onSaveImported(): void {
+    // drop the in-memory copies so the records are read from storage again
+    this.registry.remove(REGISTRY.BEST_TIME);
+    this.registry.remove(REGISTRY.BEST_SCORE);
+    this.pendingNotice = '저장 데이터를 가져왔습니다.';
+    this.scene.restart();
+  }
+
+  private showPendingNotice(): void {
+    if (!this.pendingNotice) return;
+    const notice = this.add
+      .text(this.scale.width / 2, 572, this.pendingNotice, {
+        fontFamily: 'Cinzel, "Noto Serif KR", serif',
+        fontStyle: '700',
+        fontSize: '28px',
+        color: hex(COLORS.GOLD_LIGHT),
+        backgroundColor: hex(COLORS.PANEL),
+        padding: { x: 28, y: 18 },
+        align: 'center',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.POPTEXT + 30);
+    this.pendingNotice = undefined;
+    this.tweens.add({ targets: notice, alpha: 0, delay: 6000, duration: 800, onComplete: () => notice.destroy() });
   }
 
   /** Fade out and open the meta shop (guard while the guide is open). */
   private openShop(): void {
-    if (this.transitioning || this.help?.isVisible()) return;
+    if (this.transitioning || this.modalOpen()) return;
     this.transitioning = true;
     Sound.play('uiClick');
     this.input.enabled = false;
@@ -764,7 +832,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private move(dir: number): void {
-    if (this.transitioning || this.help?.isVisible()) return;
+    if (this.transitioning || this.modalOpen()) return;
     Sound.play('uiClick');
     const n = CHARACTERS.length;
     this.selected = (this.selected + dir + n) % n;
@@ -849,7 +917,7 @@ export class MenuScene extends Phaser.Scene {
     // Don't start a run while the guide is open (ENTER/click should close it),
     // and never re-enter during the fade (ENTER autorepeat would stack
     // FADE_OUT_COMPLETE listeners and start the GameScene multiple times).
-    if (this.transitioning || this.help?.isVisible()) return;
+    if (this.transitioning || this.modalOpen()) return;
     const char = CHARACTERS[this.selected];
     // Block starting a run with a character that hasn't been unlocked yet.
     if (!MetaState.isCharacterUnlocked(char.id)) {

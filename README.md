@@ -34,6 +34,8 @@ npm run lint     # ESLint
 | `Esc` | 일시정지 / 재개 (현재 스탯 전체 확인) |
 | `H` | 플레이 가이드 열기 |
 | `B` | (메뉴에서) 상점 열기 |
+| `O` | (메뉴에서) 설정 열기 — 음량, 저장 데이터 내보내기/가져오기. 플레이 중에는 일시정지 화면의 설정 버튼 |
+| `M` | 음소거 켜기 / 끄기 |
 | 마우스 | 메뉴 · 카드 · 버튼 선택 |
 
 ## 게임 시스템
@@ -45,7 +47,7 @@ npm run lint     # ESLint
 - **적 & 웨이브**: 시간이 지날수록 적의 종류·수·체력·피해가 증가. 3분 이후에는 일반 적 일부가 **챔피언**으로 승격 — 금빛으로 빛나고 체력·크기가 크게 높으며 처치 시 대형 보석을 떨굽니다(물량이 아닌 스파이크로 긴장감을 줍니다). 별도로 주기적인 **정예**(보물상자 드롭)와 **보스**(Demon King · The Eternal Night)가 등장. 화면 밖에 보물상자가 있으면 화면 가장자리에 금색 나침반 화살표가 방향을 알려줍니다.
 - **돌발 이벤트**: 런 중간에 정해진 타이밍으로 **골드 러시**(골드 2배 + 동전 비), **핏빛 달**(적 쇄도 + 경험치 1.5배), **유령 행렬**(골드를 잘 떨어뜨리는 망령 무리 습격)이 발생해 8분의 리듬을 바꿉니다.
 - **하드 모드 (저주 계약)**: 첫 승리 후 메뉴에서 해금. 단계당 적 체력 +35%·피해 +15%·이동속도 +4%·동시 출현 +12%, 대신 골드 +25%·경험치 +15%. 해당 단계에서 승리해야 다음 단계가 열립니다 (최대 7단계).
-- **메타 진행 (상점)**: 런에서 번 골드가 영구 적립됩니다. 상점에서 **영구 강화 13종**(시작 스탯 보너스에 더해 치명타(살상술), 레벨업 선택지 새로고침(운명의 거울) 같은 특수 강화 포함)과 **1회성 소모품**(선구자 — 다음 런을 레벨 2로 시작)을 구입하고, 확장 **캐릭터·무기를 해금**할 수 있습니다. 진행 상황은 브라우저(localStorage)에 저장됩니다.
+- **메타 진행 (상점)**: 런에서 번 골드가 영구 적립됩니다. 상점에서 **영구 강화 13종**(시작 스탯 보너스에 더해 치명타(살상술), 레벨업 선택지 새로고침(운명의 거울) 같은 특수 강화 포함)과 **1회성 소모품**(선구자 — 다음 런을 레벨 2로 시작)을 구입하고, 확장 **캐릭터·무기를 해금**할 수 있습니다. 진행 상황은 브라우저(localStorage)에 저장되며, 설정에서 파일로 내보내고 가져올 수 있습니다.
 - **승리/패배**: 8분 생존 시 승리, 사망 시 게임 오버. 최고 생존 시간 저장. 결과 화면에서 무기별 총 피해량 차트로 빌드 성능을 확인할 수 있습니다.
 
 ## 아키텍처
@@ -58,11 +60,11 @@ src/
   types.ts                 # 공유 타입 계약 (단일 진실 소스: GameContext 등)
   config/                  # assets(프레임 인덱스), balance(튜닝 상수)
   content/                 # characters · enemies · items · weapons · powerups 데이터
-  state/MetaState.ts       # 영구 진행(골드·강화·해금) localStorage 저장
+  state/                   # MetaState(영구 진행 저장) · SaveFile(내보내기/가져오기) · UpdateCheck
   systems/                 # stats · EnemySpawner · WeaponSystem · ExperienceSystem · UpgradeSystem
   entities/                # Player · Enemy · Projectile · Pickup
   scenes/                  # Boot · Menu · Game · UI · GameOver · Shop
-  ui/                      # LevelUpOverlay · PauseOverlay · HelpOverlay
+  ui/                      # LevelUpOverlay · PauseOverlay · HelpOverlay · SettingsOverlay
   gfx/TextureFactory.ts    # 절차적 텍스처(보석·오라·배경·아이콘 등) 생성
 public/assets/sprites/     # Kenney Tiny Dungeon 스프라이트시트 (CC0)
 ```
